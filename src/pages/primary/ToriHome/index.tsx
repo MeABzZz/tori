@@ -6,6 +6,7 @@ import { useNostr } from '@/providers/NostrProvider'
 import { TPageRef } from '@/types'
 import { Compass } from 'lucide-react'
 import { forwardRef } from 'react'
+import InviteFriends from './InviteFriends'
 
 const ToriHome = forwardRef<TPageRef>((_, ref) => {
   const { pubkey, checkLogin } = useNostr()
@@ -13,7 +14,12 @@ const ToriHome = forwardRef<TPageRef>((_, ref) => {
   return (
     <PrimaryPageLayout pageName="home" title="Mijn mensen" ref={ref} displayScrollToTopButton>
       {pubkey ? (
-        <FollowingFeed />
+        <>
+          <div className="mx-3 my-3 sm:mx-5">
+            <InviteFriends />
+          </div>
+          <FollowingFeed />
+        </>
       ) : (
         <section className="tori-welcome mx-3 mt-4 rounded-2xl border p-6 sm:mx-5 sm:p-9">
           <p className="mb-4 text-xs font-bold tracking-widest">TORI / SURINAME</p>
@@ -26,6 +32,7 @@ const ToriHome = forwardRef<TPageRef>((_, ref) => {
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={() => checkLogin()}>Inloggen of aanmelden</Button>
+            <InviteFriends />
             <Button variant="outline" onClick={() => navigate('search')}>
               <Compass className="size-4" /> Ontdekken
             </Button>

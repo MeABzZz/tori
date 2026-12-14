@@ -22,3 +22,10 @@ metadata; it is not a verified per-post WhatsApp preview. Do not test with priva
 - Use the approved A wordmark. Interface typography: Inter Variable (self-hosted, SIL OFL); the wordmark is custom artwork, not live text.
 - Light surfaces: warm cream `#F4F3EC` and soft white `#FCFBF5`. Dark surfaces: charcoal `#151519` and raised `#242429`. Use lime `#C6F94A` on charcoal and dark green `#518000` on light for contrast.
 - Tab accents, buttons, and focus rings use one shared palette. Do not restore the upstream custom accent picker or override the tokens from browser storage. Light/dark/system preferences still work.
+
+## Inviting friends
+- Home surfaces “Nodig vrienden uit” before the feed and in the signed-out welcome. People
+  can share the current preview link through WhatsApp, their phone's share sheet, or copy.
+  Tori neither requests contacts nor sends messages directly.
+- This is preview sharing, not an account invitation. Local pilot access and revocable,
+  single-use signup invites belong to the future authenticated flow. Keep public viewing separate.
