@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,jpg,svg}'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff2}'],
         globDirectory: 'dist/',
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
@@ -57,8 +57,8 @@ export default defineConfig(({ mode }) => ({
         ],
         start_url: '/',
         display: 'standalone',
-        background_color: '#FFFFFF',
-        theme_color: '#171717',
+        background_color: '#FCFBF5',
+        theme_color: '#151519',
         description: 'Volg de mensen die jij kiest. Ontdek wat er leeft in Suriname.'
       }
     })

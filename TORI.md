@@ -17,3 +17,8 @@ metadata; it is not a verified per-post WhatsApp preview. Do not test with priva
 - The preview puts the existing Google option first and moves key, extension and remote-signer choices under advanced sign-in. The inherited Google route runs through the upstream signer service; new accounts still require a key-backup step. This is not Tori-managed email signup.
 - Launch target: verified email plus one-time code, username, and session recovery on a new device. Keep guest reading public and place existing Nostr keys under advanced sign-in. No passwords or raw signing keys should be collected by the static preview.
 - Account recovery must recover the same Nostr identity, not generate a fresh public key at each login. Select an audited signer and document custody/trust, recovery, export, and revocation before enabling signups. Test two people and two devices against a staging relay before opening it up.
+
+## Brand system
+- Use the approved A wordmark. Interface typography: Inter Variable (self-hosted, SIL OFL); the wordmark is custom artwork, not live text.
+- Light surfaces: warm cream `#F4F3EC` and soft white `#FCFBF5`. Dark surfaces: charcoal `#151519` and raised `#242429`. Use lime `#C6F94A` on charcoal and dark green `#518000` on light for contrast.
+- Tab accents, buttons, and focus rings use one shared palette. Do not restore the upstream custom accent picker or override the tokens from browser storage. Light/dark/system preferences still work.

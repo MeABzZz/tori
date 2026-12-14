@@ -106,7 +106,7 @@ const FILTER_OPTIONS: {
     label: 'Poll',
     icon: Vote,
     activeClassName:
-      'aria-pressed:bg-violet-400/10 aria-pressed:text-violet-400 aria-pressed:ring-violet-400/30'
+      'aria-pressed:bg-primary/10 aria-pressed:text-primary aria-pressed:ring-primary/30'
   },
   {
     value: 'zaps',

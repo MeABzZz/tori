@@ -45,7 +45,7 @@ function TypeIcon({ type }: { type: Nip34EventType }) {
     case 'status-open':
       return <CircleDot className={cn(className, 'text-green-500')} />
     case 'status-applied':
-      return <CircleCheck className={cn(className, 'text-purple-500')} />
+      return <CircleCheck className={cn(className, 'text-primary')} />
     case 'status-closed':
       return <CircleX className={cn(className, 'text-red-500')} />
     case 'status-draft':
