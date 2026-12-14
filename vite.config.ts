@@ -1,7 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import packageJson from './package.json' with { type: 'json' }
 import { createSharedConfig } from './vite.shared.ts'
 
 // https://vite.dev/config/
@@ -22,8 +21,8 @@ export default defineConfig(({ mode }) => ({
         enabled: true
       },
       manifest: {
-        name: 'Jumble',
-        short_name: 'Jumble',
+        name: 'Tori',
+        short_name: 'Tori',
         icons: [
           {
             src: '/pwa-512x512.png',
@@ -60,7 +59,7 @@ export default defineConfig(({ mode }) => ({
         display: 'standalone',
         background_color: '#FFFFFF',
         theme_color: '#171717',
-        description: packageJson.description
+        description: 'Volg de mensen die jij kiest. Ontdek wat er leeft in Suriname.'
       }
     })
   ]

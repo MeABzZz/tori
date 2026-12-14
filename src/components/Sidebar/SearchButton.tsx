@@ -8,7 +8,7 @@ export default function SearchButton({ collapse }: { collapse: boolean }) {
 
   return (
     <SidebarItem
-      title="Search"
+      title="Ontdekken"
       onClick={() => navigate('search')}
       active={active}
       collapse={collapse}

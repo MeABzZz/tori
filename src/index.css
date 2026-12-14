@@ -427,3 +427,13 @@ html[dir='rtl'] .markdown-table-scroll {
     transform: translate(-1px, -1px) rotate(-1deg);
   }
 }
+
+/* Tori web pilot */
+:root { --tori-node: #518000; }
+.dark { --tori-node: #C6F94A; }
+.tori-welcome { background: #151519; border-color: #303035; color: #FCFBF5; }
+.tori-welcome > p:first-child { color: #C6F94A; }
+.tori-welcome button:first-child { background: #C6F94A; color: #151519; }
+.tori-welcome button:first-child:hover { background: #D4FF68; }
+.tori-welcome button + button { background: transparent; border-color: #65656C; color: #FCFBF5; }
+.tori-welcome button + button:hover { background: #303035; }

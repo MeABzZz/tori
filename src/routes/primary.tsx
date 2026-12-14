@@ -4,6 +4,7 @@ import DmPage from '@/pages/primary/DmPage'
 import FollowingPage from '@/pages/primary/FollowingPage'
 import LongFormEditorPage from '@/pages/primary/LongFormEditorPage'
 import MePage from '@/pages/primary/MePage'
+import ToriHome from '@/pages/primary/ToriHome'
 import NoteListPage from '@/pages/primary/NoteListPage'
 import NotificationListPage from '@/pages/primary/NotificationListPage'
 import ProfilePage from '@/pages/primary/ProfilePage'
@@ -15,7 +16,8 @@ import { createRef } from 'react'
 
 const PRIMARY_ROUTE_CONFIGS = (
   [
-    { key: 'home', component: NoteListPage },
+    { key: 'home', component: ToriHome },
+    { key: 'discover', component: NoteListPage },
     { key: 'following', component: FollowingPage },
     { key: 'notifications', component: NotificationListPage },
     { key: 'dms', component: DmPage },

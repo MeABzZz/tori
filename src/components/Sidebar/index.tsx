@@ -1,7 +1,6 @@
 import Icon from '@/assets/Icon'
 import Logo from '@/assets/Logo'
 import { SidebarSignerApprovalIndicator } from '@/components/SignerApprovalIndicator'
-import { IS_COMMUNITY_MODE } from '@/constants'
 import { cn } from '@/lib/utils'
 import { usePrimaryPage } from '@/PageManager'
 import { useNostr } from '@/providers/NostrProvider'
@@ -11,8 +10,6 @@ import { useUserPreferences } from '@/providers/UserPreferencesProvider'
 import { ChevronsLeft, ChevronsRight } from 'lucide-react'
 import AccountButton from './AccountButton'
 import BookmarkButton from './BookmarkButton'
-import DesktopAppTip from './DesktopAppTip'
-import FollowingButton from './FollowingButton'
 import HomeButton from './HomeButton'
 import LayoutSwitcher from './LayoutSwitcher'
 import MessagesButton from './MessagesButton'
@@ -59,7 +56,6 @@ export default function PrimaryPageSidebar() {
           </button>
         )}
         <HomeButton collapse={sidebarCollapse} />
-        {IS_COMMUNITY_MODE && <FollowingButton collapse={sidebarCollapse} />}
         <NotificationsButton collapse={sidebarCollapse} />
         {enableDm && <MessagesButton collapse={sidebarCollapse} />}
         <SearchButton collapse={sidebarCollapse} />
@@ -71,7 +67,6 @@ export default function PrimaryPageSidebar() {
       <div className="flex shrink-0 flex-col gap-4">
         <SidebarSignerApprovalIndicator collapsed={sidebarCollapse} />
         <UpdateButton collapse={sidebarCollapse} />
-        <DesktopAppTip collapse={sidebarCollapse} />
         <LayoutSwitcher collapse={sidebarCollapse} />
         <AccountButton collapse={sidebarCollapse} />
       </div>
