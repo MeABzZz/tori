@@ -10,6 +10,7 @@ export default function ProfileButton() {
 
   return (
     <BottomNavigationBarItem
+      label="Profiel"
       active={active}
       onClick={() => checkLogin(() => navigate('profile'))}
     >

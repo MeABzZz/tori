@@ -12,3 +12,8 @@ Before opening the pilot: verify signing, post creation and following with two d
 accounts on a designated test relay; supply a curated local discovery feed, verify reporting
 and moderation, and test per-post WhatsApp link cards. Default HTML has generic Tori
 metadata; it is not a verified per-post WhatsApp preview. Do not test with private content.
+
+## Everyday accounts
+- The preview puts the existing Google option first and moves key, extension and remote-signer choices under advanced sign-in. The inherited Google route runs through the upstream signer service; new accounts still require a key-backup step. This is not Tori-managed email signup.
+- Launch target: verified email plus one-time code, username, and session recovery on a new device. Keep guest reading public and place existing Nostr keys under advanced sign-in. No passwords or raw signing keys should be collected by the static preview.
+- Account recovery must recover the same Nostr identity, not generate a fresh public key at each login. Select an audited signer and document custody/trust, recovery, export, and revocation before enabling signups. Test two people and two devices against a staging relay before opening it up.

@@ -12,6 +12,7 @@ export default function NotificationsButton() {
 
   return (
     <BottomNavigationBarItem
+      label="Meldingen"
       active={active}
       onClick={() => checkLogin(() => navigate('notifications'))}
     >

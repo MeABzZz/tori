@@ -1,4 +1,3 @@
-import Logo from '@/assets/Logo'
 import FollowingFeed from '@/components/FollowingFeed'
 import { Button } from '@/components/ui/button'
 import PrimaryPageLayout from '@/layouts/PrimaryPageLayout'
@@ -11,14 +10,8 @@ import { forwardRef } from 'react'
 const ToriHome = forwardRef<TPageRef>((_, ref) => {
   const { pubkey, checkLogin } = useNostr()
   const { navigate } = usePrimaryPage()
-  const heading = (
-    <div className="flex items-center gap-3">
-      <Logo className="w-12" />
-      <span className="border-border border-s ps-3 font-semibold">Mijn mensen</span>
-    </div>
-  )
   return (
-    <PrimaryPageLayout pageName="home" title={heading} titlebar={heading} ref={ref} displayScrollToTopButton>
+    <PrimaryPageLayout pageName="home" title="Mijn mensen" ref={ref} displayScrollToTopButton>
       {pubkey ? (
         <FollowingFeed />
       ) : (
@@ -28,11 +21,11 @@ const ToriHome = forwardRef<TPageRef>((_, ref) => {
             Zie wat jouw mensen delen.
           </h1>
           <p className="mb-6 max-w-sm text-sm leading-relaxed opacity-85">
-            Volg de mensen die jij kiest. Hun nieuwste berichten staan vooraan.
-            Geen advertenties of voorgestelde berichten in je tijdlijn.
+            Volg de mensen die jij kiest. Hun nieuwste berichten staan vooraan. Geen advertenties of
+            voorgestelde berichten in je tijdlijn.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => checkLogin()}>Aan de slag</Button>
+            <Button onClick={() => checkLogin()}>Inloggen of aanmelden</Button>
             <Button variant="outline" onClick={() => navigate('search')}>
               <Compass className="size-4" /> Ontdekken
             </Button>

@@ -85,13 +85,6 @@ function AccountManagerNav({
       show: true
     },
     {
-      key: 'google',
-      label: 'Google',
-      icon: <GoogleLogo />,
-      onClick: () => setPage('google'),
-      show: SHOW_GOOGLE_LOGIN
-    },
-    {
       key: 'nsec',
       label: t('Private Key'),
       icon: <KeyRound />,
@@ -114,67 +107,86 @@ function AccountManagerNav({
     <div onClick={(e) => e.stopPropagation()} className="space-y-5">
       {/* Login methods */}
       <div>
-        <SectionTitle>{t('Add an Account')}</SectionTitle>
-
-        {isAndroid() && (
+        <h2 className="text-xl font-semibold tracking-tight">Welkom bij Tori</h2>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Log in om mensen te volgen en zelf berichten te plaatsen.
+        </p>
+        {SHOW_GOOGLE_LOGIN && (
           <button
             type="button"
-            disabled={signerBusy}
-            onClick={loginWithAndroidSigner}
-            className="bg-primary text-primary-foreground hover:bg-primary-hover mt-3 flex w-full items-center gap-3 rounded-xl px-4 py-3 transition-colors disabled:opacity-50"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover mt-4 flex w-full items-center gap-3 rounded-xl px-4 py-3"
+            onClick={() => setPage('google')}
           >
-            {signerBusy ? (
-              <Loader2 className="size-5 shrink-0 animate-spin" />
-            ) : (
-              <Smartphone className="size-5 shrink-0" />
-            )}
-            <span className="flex-1 text-start text-sm font-semibold">
-              {t('Login with Android signer')}
+            <span className="flex size-7 items-center justify-center rounded-full bg-white [&_svg]:size-4">
+              <GoogleLogo />
             </span>
-            <ChevronRight className="size-4 shrink-0 opacity-70 rtl:-scale-x-100" />
+            <span className="flex-1 text-start text-sm font-semibold">Verder met Google</span>
+            <ChevronRight className="size-4" />
           </button>
         )}
+        <details className="border-border mt-4 rounded-xl border p-3">
+          <summary className="cursor-pointer text-sm font-semibold">Andere inlogopties</summary>
 
-        {hasExtension && (
-          <button
-            type="button"
-            onClick={() => nip07Login().then(() => close?.())}
-            className="bg-primary text-primary-foreground hover:bg-primary-hover mt-3 flex w-full items-center gap-3 rounded-xl px-4 py-3 transition-colors"
-          >
-            <Puzzle className="size-5 shrink-0" />
-            <span className="flex-1 text-start text-sm font-semibold">
-              {t('Login with Browser Extension')}
-            </span>
-            <ChevronRight className="size-4 shrink-0 opacity-70 rtl:-scale-x-100" />
-          </button>
-        )}
+          {isAndroid() && (
+            <button
+              type="button"
+              disabled={signerBusy}
+              onClick={loginWithAndroidSigner}
+              className="bg-primary text-primary-foreground hover:bg-primary-hover mt-3 flex w-full items-center gap-3 rounded-xl px-4 py-3 transition-colors disabled:opacity-50"
+            >
+              {signerBusy ? (
+                <Loader2 className="size-5 shrink-0 animate-spin" />
+              ) : (
+                <Smartphone className="size-5 shrink-0" />
+              )}
+              <span className="flex-1 text-start text-sm font-semibold">
+                {t('Login with Android signer')}
+              </span>
+              <ChevronRight className="size-4 shrink-0 opacity-70 rtl:-scale-x-100" />
+            </button>
+          )}
 
-        {hasPrimaryLogin && otherCount > 0 && (
-          <div className="my-3 flex items-center gap-3">
-            <div className="bg-border h-px flex-1" />
-            <span className="text-muted-foreground/70 text-xs tracking-wide uppercase">
-              {t('or')}
-            </span>
-            <div className="bg-border h-px flex-1" />
+          {hasExtension && (
+            <button
+              type="button"
+              onClick={() => nip07Login().then(() => close?.())}
+              className="bg-primary text-primary-foreground hover:bg-primary-hover mt-3 flex w-full items-center gap-3 rounded-xl px-4 py-3 transition-colors"
+            >
+              <Puzzle className="size-5 shrink-0" />
+              <span className="flex-1 text-start text-sm font-semibold">
+                {t('Login with Browser Extension')}
+              </span>
+              <ChevronRight className="size-4 shrink-0 opacity-70 rtl:-scale-x-100" />
+            </button>
+          )}
+
+          {hasPrimaryLogin && otherCount > 0 && (
+            <div className="my-3 flex items-center gap-3">
+              <div className="bg-border h-px flex-1" />
+              <span className="text-muted-foreground/70 text-xs tracking-wide uppercase">
+                {t('or')}
+              </span>
+              <div className="bg-border h-px flex-1" />
+            </div>
+          )}
+
+          <div className={cn('flex justify-around gap-2', !hasPrimaryLogin && 'mt-3')}>
+            {visibleOtherMethods.map((m) => (
+              <LoginMethodTile key={m.key} label={m.label} icon={m.icon} onClick={m.onClick} />
+            ))}
           </div>
-        )}
-
-        <div className={cn('flex justify-around gap-2', !hasPrimaryLogin && 'mt-3')}>
-          {visibleOtherMethods.map((m) => (
-            <LoginMethodTile key={m.key} label={m.label} icon={m.icon} onClick={m.onClick} />
-          ))}
-        </div>
-        <div className="text-muted-foreground mt-3 flex items-center justify-center gap-1.5 text-sm">
-          <span>{t("Don't have an account yet?")}</span>
-          <button
-            type="button"
-            onClick={() => setPage('signup')}
-            className="text-primary inline-flex items-center gap-1 font-semibold hover:underline"
-          >
-            {t('Create New Account')}
-            <ChevronRight className="size-3.5 rtl:-scale-x-100" />
-          </button>
-        </div>
+          <div className="text-muted-foreground mt-3 flex items-center justify-center gap-1.5 text-sm">
+            <span>{t("Don't have an account yet?")}</span>
+            <button
+              type="button"
+              onClick={() => setPage('signup')}
+              className="text-primary inline-flex items-center gap-1 font-semibold hover:underline"
+            >
+              {t('Create New Account')}
+              <ChevronRight className="size-3.5 rtl:-scale-x-100" />
+            </button>
+          </div>
+        </details>
       </div>
 
       {accounts.length > 0 && (

@@ -19,8 +19,9 @@
 
 @theme {
   /* Preserve system fonts across changes to Tailwind's default font stack. */
-  --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-    'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-sans:
+    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+    'Noto Color Emoji';
 
   --breakpoint-wide: 1200px;
 
@@ -428,12 +429,73 @@ html[dir='rtl'] .markdown-table-scroll {
   }
 }
 
-/* Tori web pilot */
-:root { --tori-node: #518000; }
-.dark { --tori-node: #C6F94A; }
-.tori-welcome { background: #151519; border-color: #303035; color: #FCFBF5; }
-.tori-welcome > p:first-child { color: #C6F94A; }
-.tori-welcome button:first-child { background: #C6F94A; color: #151519; }
-.tori-welcome button:first-child:hover { background: #D4FF68; }
-.tori-welcome button + button { background: transparent; border-color: #65656C; color: #FCFBF5; }
-.tori-welcome button + button:hover { background: #303035; }
+/* Tori app palette: shared by tabs, post cards, dialogs, and navigation. */
+:root {
+  --surface-background: 53 27% 93%;
+  --background: 51 54% 97%;
+  --foreground: 240 9% 9%;
+  --card: 51 54% 97%;
+  --popover: 51 54% 97%;
+  --primary: 82 100% 24%;
+  --primary-hover: 82 100% 20%;
+  --primary-foreground: 51 54% 97%;
+  --secondary: 55 23% 90%;
+  --muted: 55 23% 90%;
+  --accent: 79 24% 90%;
+  --border: 53 15% 85%;
+  --input: 53 15% 80%;
+  --ring: 82 100% 29%;
+}
+.dark {
+  --surface-background: 240 9% 7%;
+  --background: 240 9% 9%;
+  --foreground: 51 54% 97%;
+  --card: 240 6% 14%;
+  --popover: 240 6% 14%;
+  --primary: 77 94% 63%;
+  --primary-hover: 77 94% 71%;
+  --primary-foreground: 240 9% 9%;
+  --secondary: 240 5% 18%;
+  --muted: 240 5% 18%;
+  --accent: 79 13% 18%;
+  --border: 240 5% 22%;
+  --input: 240 5% 25%;
+  --ring: 77 94% 63%;
+}
+.tori-tab-heading {
+  letter-spacing: -0.035em;
+}
+.tori-tab-heading svg {
+  width: 3rem;
+  height: auto;
+}
+
+:root {
+  --tori-node: #518000;
+}
+.dark {
+  --tori-node: #c6f94a;
+}
+.tori-welcome {
+  background: #151519;
+  border-color: #303035;
+  color: #fcfbf5;
+}
+.tori-welcome > p:first-child {
+  color: #c6f94a;
+}
+.tori-welcome button:first-child {
+  background: #c6f94a;
+  color: #151519;
+}
+.tori-welcome button:first-child:hover {
+  background: #d4ff68;
+}
+.tori-welcome button + button {
+  background: transparent;
+  border-color: #65656c;
+  color: #fcfbf5;
+}
+.tori-welcome button + button:hover {
+  background: #303035;
+}
