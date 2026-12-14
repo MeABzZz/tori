@@ -9,7 +9,7 @@ import {
   isProtectedEvent,
   isReplaceableEvent
 } from '@/lib/event'
-import { toArticleEditor, toJumbleNote } from '@/lib/link'
+import { toArticleEditor, toToriNote } from '@/lib/link'
 import { pubkeyToNpub } from '@/lib/pubkey'
 import { toastPromise } from '@/lib/toast'
 import { simplifyUrl } from '@/lib/url'
@@ -210,7 +210,7 @@ export function useMenuActions({
         icon: Link,
         label: t('Copy share link'),
         onClick: () => {
-          copyText(toJumbleNote(event))
+          copyText(toToriNote(event))
           closeDrawer()
         }
       },
