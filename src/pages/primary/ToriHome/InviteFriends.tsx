@@ -12,7 +12,7 @@ import { useState } from 'react'
 
 const INVITE_TEXT = 'Kijk mee op Tori, een nieuwe plek voor de mensen en verhalen van Suriname.'
 
-export default function InviteFriends() {
+export default function InviteFriends({ className }: { className?: string }) {
   const [copyStatus, setCopyStatus] = useState('')
   const url = new URL('/', window.location.origin).href
   const message = `${INVITE_TEXT}\n${url}`
@@ -21,7 +21,7 @@ export default function InviteFriends() {
   return (
     <Dialog onOpenChange={() => setCopyStatus('')}>
       <DialogTrigger asChild>
-        <Button variant="outline">
+        <Button variant="outline" className={className}>
           <UserPlus aria-hidden="true" className="size-4" /> Nodig vrienden uit
         </Button>
       </DialogTrigger>
