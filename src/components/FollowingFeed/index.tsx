@@ -48,12 +48,8 @@ export default function FollowingFeed() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
         <UserPlus size={64} className="text-muted-foreground mb-4" strokeWidth={1.5} />
-        <h2 className="mb-2 text-2xl font-semibold">{t('Welcome to Jumble!')}</h2>
-        <p className="text-muted-foreground mb-6 max-w-md">
-          {t(
-            'Your feed is empty because you are not following anyone yet. Start by exploring interesting content and following users you like!'
-          )}
-        </p>
+        <h2 className="mb-2 text-2xl font-semibold">Volg je eerste mensen</h2>
+        <p className="text-muted-foreground mb-6 max-w-md">Zoek iemand die je kent. Als je iemand volgt, verschijnen de nieuwste berichten hier.</p>
         <div className="flex w-full max-w-md flex-col gap-3 sm:flex-row">
           <Button size="lg" onClick={() => navigate('search')} className="w-full">
             <Search className="size-5" />

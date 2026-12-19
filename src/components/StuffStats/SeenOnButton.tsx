@@ -37,7 +37,7 @@ export default function SeenOnButton({ stuff }: { stuff: Event | string }) {
 
   const trigger = (
     <button
-      className="text-muted-foreground disabled:text-muted-foreground/40 flex h-full cursor-pointer items-center gap-1 ps-3 enabled:hover:text-violet-400"
+      className="text-muted-foreground disabled:text-muted-foreground/40 enabled:hover:text-primary flex h-full cursor-pointer items-center gap-1 ps-3"
       title={t('Seen on')}
       disabled={relays.length === 0}
       onClick={() => {

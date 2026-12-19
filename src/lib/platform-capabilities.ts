@@ -1,4 +1,2 @@
-import { isAndroid } from './platform'
-
-/** Android intentionally does not offer DMs, regardless of saved user preferences. */
-export const supportsDirectMessages = (): boolean => !isAndroid()
+/** Tori's web pilot is public-posts only; chat is out of scope. */
+export const supportsDirectMessages = (): boolean => false

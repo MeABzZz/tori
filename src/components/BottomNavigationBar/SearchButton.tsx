@@ -7,7 +7,7 @@ export default function SearchButton() {
   const active = current === 'search' && display
 
   return (
-    <BottomNavigationBarItem active={active} onClick={() => navigate('search')}>
+    <BottomNavigationBarItem label="Ontdekken" active={active} onClick={() => navigate('search')}>
       <MagnifyingGlassIcon weight={active ? 'fill' : 'regular'} />
     </BottomNavigationBarItem>
   )

@@ -27,15 +27,16 @@ afterEach(async () => {
 
 describe('initial app theme', () => {
   it.each([
-    ['light', false, 'light', '#FFFFFF'],
-    ['dark', false, 'dark', '#171717'],
+    ['light', false, 'light', '#FCFBF5'],
+    ['dark', false, 'dark', '#151519'],
     ['pure-black', false, 'pure-black', '#000000'],
-    ['system', true, 'dark', '#171717'],
-    ['system', false, 'light', '#FFFFFF']
+    ['system', true, 'dark', '#151519'],
+    ['system', false, 'light', '#FCFBF5']
   ] as const)(
     'renders %s with system dark=%s without a light-theme flash',
     async (setting, systemDark, expected, color) => {
       localStorage.setItem('themeSetting', setting)
+      localStorage.setItem('primaryColor', 'PURPLE')
       vi.stubGlobal(
         'matchMedia',
         vi.fn(() => ({
@@ -53,6 +54,7 @@ describe('initial app theme', () => {
       document.body.append(container)
       root = createRoot(container)
       await act(() => root!.render(createElement(ThemeProvider, null, createElement(Probe))))
+      expect(document.documentElement.style.getPropertyValue('--primary')).toBe('')
       expect(observed[0]).toBe(expected)
       expect(updateNativeAppearance.mock.calls[0]).toEqual([color, expected !== 'light', setting])
     }

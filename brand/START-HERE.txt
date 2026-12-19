@@ -1,0 +1,10 @@
+TORI / BRAND KIT
+The approved centered-dot artwork is the source of truth in this archive.
+
+01 Logos: transparent SVG and PNG. Use On-Dark on charcoal, On-Light on cream.
+02 App Icons: favicon, Apple touch, 192 and 512 px web app icons, monochrome.
+03 Social: square avatar and the live 1200 x 630 WhatsApp link card.
+04 Typography: Inter Variable for web and desktop, with its OFL license.
+05 Guidelines: one-page quick guide, editable brand notes, and color tokens.
+
+Nothing in this package requires a new logo redraw. Do not stretch it or move the dot.

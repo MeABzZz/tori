@@ -8,7 +8,7 @@ export default function PostButton() {
   const openNewPost = useOpenNewPost()
 
   return (
-    <BottomNavigationBarItem onClick={() => checkLogin(openNewPost)}>
+    <BottomNavigationBarItem label="Plaatsen" onClick={() => checkLogin(openNewPost)}>
       <PlusCircleIcon weight="regular" className="size-7!" />
     </BottomNavigationBarItem>
   )

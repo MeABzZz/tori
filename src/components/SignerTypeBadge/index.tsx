@@ -9,7 +9,7 @@ const SIGNER_META: Record<TSignerType, { labelKey?: string; literal?: string; do
   'nip-55': { literal: 'NIP-55', dot: 'bg-emerald-500' },
   'nip-07': { labelKey: 'Extension', dot: 'bg-emerald-500' },
   bunker: { labelKey: 'Remote', dot: 'bg-sky-500' },
-  ncryptsec: { labelKey: 'Encrypted Key', dot: 'bg-violet-500' },
+  ncryptsec: { labelKey: 'Encrypted Key', dot: 'bg-primary' },
   nsec: { labelKey: 'Private Key', dot: 'bg-amber-500' },
   'browser-nsec': { labelKey: 'Private Key', dot: 'bg-amber-500' },
   npub: { literal: 'NPUB', dot: 'bg-yellow-500' }

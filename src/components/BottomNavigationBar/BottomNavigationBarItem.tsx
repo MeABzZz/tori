@@ -4,12 +4,14 @@ import { MouseEventHandler } from 'react'
 
 export default function BottomNavigationBarItem({
   children,
+  label,
   active = false,
   onClick,
   onPointerDown,
   onPointerUp
 }: {
   children: React.ReactNode
+  label?: string
   active?: boolean
   onClick?: MouseEventHandler
   onPointerDown?: MouseEventHandler
@@ -18,15 +20,18 @@ export default function BottomNavigationBarItem({
   return (
     <Button
       className={cn(
-        'hover:text-muted-foreground m-0 flex h-12 w-full items-center rounded-lg bg-transparent p-3 shadow-none [&_svg]:size-6',
-        active ? 'text-foreground' : 'text-muted-foreground'
+        'hover:text-primary m-0 flex h-12 w-full flex-col items-center justify-center gap-1 rounded-lg bg-transparent px-0 py-1 shadow-none [&_svg]:size-4',
+        active ? 'text-primary' : 'text-muted-foreground'
       )}
       variant="ghost"
+      aria-label={label}
+      aria-current={active ? 'page' : undefined}
       onClick={onClick}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
     >
       {children}
+      {label && <span className="text-[10px] leading-none font-semibold">{label}</span>}
     </Button>
   )
 }

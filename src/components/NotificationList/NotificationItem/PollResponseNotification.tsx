@@ -29,7 +29,7 @@ export function PollResponseNotification({
   return (
     <Notification
       notificationId={notification.id}
-      icon={<Vote size={24} className="text-violet-400" />}
+      icon={<Vote size={24} className="text-primary" />}
       sender={notification.pubkey}
       sentAt={notification.created_at}
       targetEvent={pollEvent}

@@ -478,6 +478,7 @@ const PostContent = forwardRef<TPostContentHandle, Props>(function PostContent(
           </>
         )}
 
+        <p className="text-muted-foreground px-4 py-2 text-xs" role="note">Openbaar bericht. Iedereen kan het lezen en delen.</p>
         <PostTextarea
           ref={textareaRef}
           text={text}

@@ -1,5 +1,5 @@
+import { PROFILE_PICTURE_AUTO_LOAD_POLICY } from '@/constants'
 import { SettingsPageContainer, SettingsSection } from '@/components/ui/settings'
-import { PRIMARY_COLORS, PROFILE_PICTURE_AUTO_LOAD_POLICY, TPrimaryColor } from '@/constants'
 import SecondaryPageLayout from '@/layouts/SecondaryPageLayout'
 import { cn } from '@/lib/utils'
 import { useContentPolicy } from '@/providers/ContentPolicyProvider'
@@ -7,7 +7,7 @@ import { useScreenSize } from '@/providers/ScreenSizeProvider'
 import { useTheme } from '@/providers/ThemeProvider'
 import { useUserPreferences } from '@/providers/UserPreferencesProvider'
 import { TProfilePictureAutoLoadPolicy } from '@/types'
-import { Check, Columns2, LayoutList, List, Monitor, Moon, PanelLeft, Sun } from 'lucide-react'
+import { Columns2, LayoutList, List, Monitor, Moon, PanelLeft, Sun } from 'lucide-react'
 import { forwardRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -31,7 +31,7 @@ const NOTIFICATION_STYLES = [
 const AppearanceSettingsPage = forwardRef(({ index }: { index?: number }, ref) => {
   const { t } = useTranslation()
   const { isSmallScreen } = useScreenSize()
-  const { themeSetting, setThemeSetting, primaryColor, setPrimaryColor } = useTheme()
+  const { themeSetting, setThemeSetting } = useTheme()
   const { profilePictureAutoLoadPolicy, setProfilePictureAutoLoadPolicy } = useContentPolicy()
   const {
     enableSingleColumnLayout,
@@ -52,20 +52,6 @@ const AppearanceSettingsPage = forwardRef(({ index }: { index?: number }, ref) =
                 icon={icon}
                 label={t(label)}
                 onClick={() => setThemeSetting(key)}
-              />
-            ))}
-          </div>
-        </SettingsSection>
-
-        <SettingsSection title={t('Primary color')}>
-          <div className="grid grid-cols-4 gap-2">
-            {Object.entries(PRIMARY_COLORS).map(([key, config]) => (
-              <ColorTile
-                key={key}
-                isSelected={primaryColor === key}
-                color={`hsl(${config.light.primary})`}
-                label={t(config.name)}
-                onClick={() => setPrimaryColor(key as TPrimaryColor)}
               />
             ))}
           </div>
@@ -156,30 +142,6 @@ const OptionTile = ({
         )}
       >
         {icon}
-      </div>
-      <span className="text-xs font-medium">{label}</span>
-    </button>
-  )
-}
-
-const ColorTile = ({
-  isSelected,
-  color,
-  label,
-  onClick
-}: {
-  isSelected: boolean
-  color: string
-  label: string
-  onClick: () => void
-}) => {
-  return (
-    <button onClick={onClick} className={cn(tileBase, isSelected ? tileSelected : tileIdle)}>
-      <div
-        className="flex size-9 items-center justify-center rounded-full shadow-md"
-        style={{ backgroundColor: color }}
-      >
-        {isSelected && <Check className="text-primary-foreground size-5" />}
       </div>
       <span className="text-xs font-medium">{label}</span>
     </button>
