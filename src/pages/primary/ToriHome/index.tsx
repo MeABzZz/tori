@@ -7,6 +7,7 @@ import { TPageRef } from '@/types'
 import { Compass } from 'lucide-react'
 import { forwardRef } from 'react'
 import InviteFriends from './InviteFriends'
+import InstallTori from './InstallTori'
 
 const welcomeAction = 'h-12 w-full rounded-xl px-4 sm:h-10 sm:w-auto'
 
@@ -17,8 +18,9 @@ const ToriHome = forwardRef<TPageRef>((_, ref) => {
     <PrimaryPageLayout pageName="home" title="Mijn mensen" ref={ref} displayScrollToTopButton>
       {pubkey ? (
         <>
-          <div className="mx-3 my-3 sm:mx-5">
+          <div className="mx-3 my-3 flex flex-wrap items-center gap-2 sm:mx-5">
             <InviteFriends />
+            <InstallTori />
           </div>
           <FollowingFeed />
         </>
@@ -40,6 +42,7 @@ const ToriHome = forwardRef<TPageRef>((_, ref) => {
             <Button className={welcomeAction} variant="outline" onClick={() => navigate('search')}>
               <Compass className="size-4" /> Ontdekken
             </Button>
+            <InstallTori className={welcomeAction} />
           </div>
         </section>
       )}

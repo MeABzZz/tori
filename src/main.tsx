@@ -3,8 +3,11 @@ import './polyfill'
 
 import { finishNativeStartup } from './lib/native-appearance'
 import { initializeNativeLifecycle } from './lib/native-lifecycle'
-import { isAndroid, isElectron } from './lib/platform'
+import { isAndroid, isElectron, isNative } from './lib/platform'
+import { captureToriInstallPrompt } from './lib/tori-install'
 import { restoreNativeLocalStorage } from './lib/native-local-storage'
+
+if (!isNative() && !isElectron()) captureToriInstallPrompt()
 
 const setVh = () => {
   document.documentElement.style.setProperty('--vh', `${window.innerHeight}px`)
