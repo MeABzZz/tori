@@ -4,11 +4,11 @@ import { POMEGRANATE_ENABLED } from '@/constants'
 import { cn, isDevEnv } from '@/lib/utils'
 import { useNostr } from '@/providers/NostrProvider'
 import { ChevronRight, Eye, KeyRound, Loader2, Puzzle, Server, Smartphone } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import GoogleLogo from '@/assets/GoogleLogo'
-import { toriEmailEnabled } from '@/providers/NostrProvider/tori-email.signer'
+import { toriEmailAvailable, toriEmailEnabled } from '@/providers/NostrProvider/tori-email.signer'
 import ToriEmailLogin from './ToriEmailLogin'
 import AccountList from '../AccountList'
 import GoogleLogin from './GoogleLogin'
@@ -58,6 +58,23 @@ function AccountManagerNav({
   const hasExtension = !!window.nostr
   const hasPrimaryLogin = hasExtension || isAndroid()
   const [signerBusy, setSignerBusy] = useState(false)
+  const [emailStatus, setEmailStatus] = useState<'checking' | 'ready' | 'unavailable'>('checking')
+  useEffect(() => {
+    if (!toriEmailEnabled) return
+    const controller = new AbortController()
+    const timeout = setTimeout(() => {
+      setEmailStatus('unavailable')
+      controller.abort()
+    }, 5000)
+    void toriEmailAvailable(controller.signal).then((available) => {
+      clearTimeout(timeout)
+      if (!controller.signal.aborted) setEmailStatus(available ? 'ready' : 'unavailable')
+    })
+    return () => {
+      clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [])
   const signerPending = useRef(false)
   const loginWithAndroidSigner = async () => {
     if (signerPending.current) return
@@ -115,7 +132,7 @@ function AccountManagerNav({
         <p className="text-muted-foreground mt-1 text-sm">
           Log in om mensen te volgen en zelf berichten te plaatsen.
         </p>
-        {toriEmailEnabled && (
+        {toriEmailEnabled && emailStatus === 'ready' && (
           <button
             type="button"
             className="bg-primary text-primary-foreground hover:bg-primary-hover mt-4 flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold"
@@ -123,6 +140,13 @@ function AccountManagerNav({
           >
             Verder met e-mail <ChevronRight className="size-4" />
           </button>
+        )}
+        {toriEmailEnabled && emailStatus !== 'ready' && (
+          <p className="text-muted-foreground mt-4 text-sm" role="status">
+            {emailStatus === 'checking'
+              ? 'E-mailinlog wordt geladen…'
+              : 'Inloggen met e-mail is tijdelijk niet beschikbaar.'}
+          </p>
         )}
         {SHOW_GOOGLE_LOGIN && !toriEmailEnabled && (
           <button
@@ -139,18 +163,6 @@ function AccountManagerNav({
         )}
         <details className="border-border mt-4 rounded-xl border p-3">
           <summary className="cursor-pointer text-sm font-semibold">Andere inlogopties</summary>
-          {SHOW_GOOGLE_LOGIN && toriEmailEnabled && (
-            <button
-              type="button"
-              className="mt-3 flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm"
-              onClick={() => setPage('google')}
-            >
-              <span className="[&_svg]:size-4">
-                <GoogleLogo />
-              </span>{' '}
-              Verder met Google
-            </button>
-          )}
 
           {isAndroid() && (
             <button
@@ -200,17 +212,19 @@ function AccountManagerNav({
               <LoginMethodTile key={m.key} label={m.label} icon={m.icon} onClick={m.onClick} />
             ))}
           </div>
-          <div className="text-muted-foreground mt-3 flex items-center justify-center gap-1.5 text-sm">
-            <span>{t("Don't have an account yet?")}</span>
-            <button
-              type="button"
-              onClick={() => setPage('signup')}
-              className="text-primary inline-flex items-center gap-1 font-semibold hover:underline"
-            >
-              {t('Create New Account')}
-              <ChevronRight className="size-3.5 rtl:-scale-x-100" />
-            </button>
-          </div>
+          {!toriEmailEnabled && (
+            <div className="text-muted-foreground mt-3 flex items-center justify-center gap-1.5 text-sm">
+              <span>{t("Don't have an account yet?")}</span>
+              <button
+                type="button"
+                onClick={() => setPage('signup')}
+                className="text-primary inline-flex items-center gap-1 font-semibold hover:underline"
+              >
+                {t('Create New Account')}
+                <ChevronRight className="size-3.5 rtl:-scale-x-100" />
+              </button>
+            </div>
+          )}
         </details>
       </div>
 

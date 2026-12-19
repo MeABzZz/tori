@@ -1065,6 +1065,7 @@ export function NostrProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfileEvent = async (profileEvent: Event) => {
     const newProfileEvent = await indexedDb.putReplaceableEvent(profileEvent)
+    if (currentAccount.current?.pubkey !== newProfileEvent.pubkey) return
     setProfileEvent(newProfileEvent)
     setProfile(getProfileFromEvent(newProfileEvent))
   }

@@ -77,3 +77,35 @@ this pilot support public profile/follow/text/reply features, not encrypted DMs,
 private lists, zaps, or uploads that require non-pilot signing kinds. Existing
 advanced Jumble signers are unchanged. Social posts and profiles go to Nostr
 relays; the email address does not.
+
+### Pre-invite acceptance checklist
+
+Keep email sign-in off on the public origin until the staging checks pass. The staging
+sign-in dialog makes a live availability check; a green status only proves the app
+can access its configuration and D1 migration, not that inbox delivery works.
+
+- Build with `VITE_TORI_EMAIL_AUTH=1` on the staging target only. Check
+  `GET /api/tori-auth/status` returns HTTP 200 and `{"enabled":true}`. Confirm
+  the regular preview does not expose the email entry point.
+- With two test mailboxes you control, request codes, see the branded From address
+  and six digits, then sign in. Try an unapproved address, wrong code and previously
+  used code. A request should not disclose who was invited.
+- Use made-up nicknames only. Complete “Profielnaam opslaan” and confirm the
+  name is visible on the other account. Check an email cannot be saved as the
+  first public display name. No invite should imply that posts stay private.
+- Test A posts and follows B; B sees, replies and can report A's synthetic test
+  post. Use synthetic content only on the designated test relay and inspect relay
+  destinations before broadcasting. Record where reports go and who handles them.
+- Recover A from a clean second browser using email, compare the public key and
+  verify that the saved name and follows are still present. Sign out on A's
+  first browser, confirm that browser can no longer publish and that the new
+  session still works. Revoke a disposable user in D1 and verify an existing
+  session immediately stops signing.
+- Share a disposable post to WhatsApp and open it signed out. Confirm guest
+  reading, recovery and supported install paths on real iOS and Android.
+  Do not count a preview card for the homepage as proof of per-post cards.
+
+This build keeps existing advanced Nostr login for people who already control a
+key; it does not make the underlying public relays a private invite-only network.
+The email pilot does not offer public signup, Google-created accounts or local
+account creation from its sign-in dialog.

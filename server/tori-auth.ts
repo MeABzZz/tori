@@ -224,7 +224,20 @@ export async function handler(req: Request, env: Env, fetcher: typeof fetch = fe
     if (env.TORI_AUTH_ENABLED !== '1' || !env.TORI_DB || url.origin !== env.TORI_AUTH_ORIGIN)
       return json({ error: 'unavailable' }, 503)
     const route = url.pathname.replace(/^\/api\/tori-auth\//, '')
-    if (req.method === 'GET' && route === 'status') return json({ enabled: true })
+    if (req.method === 'GET' && route === 'status') {
+      if (
+        !env.TORI_SUPABASE_PUBLIC_KEY?.trim() ||
+        new URL(env.TORI_SUPABASE_URL).protocol !== 'https:'
+      ) {
+        throw new HttpError(503, 'unavailable')
+      }
+      await encryptionKey(env)
+      // A bound database without its migration must not advertise live sign-in.
+      await env.TORI_DB.prepare(
+        'SELECT (SELECT 1 FROM tori_invites LIMIT 1), (SELECT 1 FROM tori_identities LIMIT 1), (SELECT 1 FROM tori_sessions LIMIT 1), (SELECT 1 FROM tori_rate LIMIT 1)'
+      ).first()
+      return json({ enabled: true })
+    }
     if (req.method !== 'POST') return json({ error: 'not_found' }, 404)
     if (req.headers.get('Origin') !== env.TORI_AUTH_ORIGIN)
       return json({ error: 'not_allowed' }, 403)

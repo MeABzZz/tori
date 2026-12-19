@@ -27,6 +27,19 @@ async function auth<T>(route: string, data: object): Promise<T> {
     throw new ToriEmailError('unavailable')
   }
 }
+export async function toriEmailAvailable(signal: AbortSignal): Promise<boolean> {
+  try {
+    const response = await fetch('/api/tori-auth/status', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      signal
+    })
+    return response.ok && (await response.json()).enabled === true
+  } catch {
+    return false
+  }
+}
+
 export const requestToriCode = (email: string) => auth('start', { email })
 export const logoutToriEmail = (pubkey: string) => auth('logout', { pubkey })
 

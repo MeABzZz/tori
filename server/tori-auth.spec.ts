@@ -78,6 +78,15 @@ function fixture() {
 }
 
 describe('Tori Pages email authentication', () => {
+  it('advertises availability only if the backing database and configuration are ready', async () => {
+    const { env, db, auth } = fixture()
+    const status = () => handler(new Request(origin + '/api/tori-auth/status'), env, auth)
+    expect(await (await status()).json()).toEqual({ enabled: true })
+    db.exec('DROP TABLE tori_rate')
+    expect((await status()).status).toBe(503)
+    expect(auth).not.toHaveBeenCalled()
+  })
+
   it('starts codes only for pre-provisioned users without disclosing whether an invite exists', async () => {
     const { post, auth } = fixture()
     expect(await (await post('start', { email: ' A@example.com ' })).json()).toEqual({ ok: true })

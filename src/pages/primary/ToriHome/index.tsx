@@ -6,6 +6,7 @@ import { useNostr } from '@/providers/NostrProvider'
 import { TPageRef } from '@/types'
 import { Compass } from 'lucide-react'
 import { forwardRef } from 'react'
+import CompleteToriProfile from './CompleteToriProfile'
 import InviteFriends from './InviteFriends'
 import InstallTori from './InstallTori'
 
@@ -22,6 +23,7 @@ const ToriHome = forwardRef<TPageRef>((_, ref) => {
             <InviteFriends />
             <InstallTori />
           </div>
+          <CompleteToriProfile key={pubkey} />
           <FollowingFeed />
         </>
       ) : (
