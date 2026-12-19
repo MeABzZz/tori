@@ -53,6 +53,12 @@ import { Nip55Signer } from './nip-55.signer'
 import { NostrConnectionSigner } from './nostrConnection.signer'
 import { NpubSigner } from './npub.signer'
 import { NsecSigner } from './nsec.signer'
+import {
+  logoutToriEmail,
+  ToriEmailError,
+  ToriEmailSigner,
+  toriEmailEnabled
+} from './tori-email.signer'
 
 type TEventPublishOptions = TPublishOptions & {
   attempt?: PublishAttempt
@@ -93,6 +99,7 @@ type TNostrContext = {
   getActivePrivkey: () => Uint8Array | null
   nsecLogin: (nsec: string, password?: string, needSetup?: boolean) => Promise<string>
   ncryptsecLogin: (ncryptsec: string) => Promise<string>
+  toriEmailLogin: (email: string, code: string) => Promise<string>
   nip07Login: () => Promise<string>
   nip55Login: () => Promise<string>
   bunkerLogin: (bunker: string, pomegranateCentral?: string, needSetup?: boolean) => Promise<string>
@@ -489,7 +496,7 @@ export function NostrProvider({ children }: { children: React.ReactNode }) {
   }, [account])
 
   useEffect(() => {
-    if (!enableDm || !account) return
+    if (!enableDm || !account || account.signerType === 'tori-email') return
 
     const initDm = async () => {
       const encryptionKeypair = encryptionKeyService.getEncryptionKeypair(account.pubkey)
@@ -597,6 +604,11 @@ export function NostrProvider({ children }: { children: React.ReactNode }) {
 
   const removeAccount = (act: TAccountPointer) => {
     beginLogin()
+    if (act.signerType === 'tori-email' && toriEmailEnabled) {
+      void logoutToriEmail(act.pubkey).catch(() =>
+        toast.error('Uitloggen op de server is niet gelukt. Probeer het opnieuw.')
+      )
+    }
     const newAccounts = storage.removeAccount(act)
     setAccounts(newAccounts)
     if (isSameAccount(currentAccount.current, act)) {
@@ -746,6 +758,13 @@ export function NostrProvider({ children }: { children: React.ReactNode }) {
     )
   }
 
+  const toriEmailLogin = async (email: string, code: string) => {
+    const attempt = beginLogin()
+    const emailSigner = await ToriEmailSigner.verify(email, code)
+    const pubkey = await emailSigner.getPublicKey()
+    return login(emailSigner, { pubkey, signerType: 'tori-email' }, attempt)
+  }
+
   const loginWithAccountPointer = async (
     act: TAccountPointer,
     attempt = beginLogin()
@@ -753,6 +772,15 @@ export function NostrProvider({ children }: { children: React.ReactNode }) {
     let account = storage.findAccount(act)
     if (!account) {
       return null
+    }
+    if (account.signerType === 'tori-email') {
+      if (!toriEmailEnabled) return null
+      try {
+        return login(await ToriEmailSigner.restore(account.pubkey), account, attempt)
+      } catch (error) {
+        if (error instanceof ToriEmailError && error.code === 'session_expired') return null
+        throw error
+      }
     }
     if (account.signerType === 'nsec' || account.signerType === 'browser-nsec') {
       if (account.nsec) {
@@ -1149,6 +1177,7 @@ export function NostrProvider({ children }: { children: React.ReactNode }) {
         getActivePrivkey,
         nsecLogin,
         ncryptsecLogin,
+        toriEmailLogin,
         nip07Login,
         nip55Login,
         bunkerLogin,

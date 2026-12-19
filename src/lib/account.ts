@@ -7,6 +7,8 @@ export function isSameAccount(a: TAccountPointer | null, b: TAccountPointer | nu
 /** Saved-login migration only; an explicit successful login always replaces it. */
 export function getAccountMigrationPriority(account: TAccount) {
   switch (account.signerType) {
+    case 'tori-email':
+      return 7
     case 'nip-07':
       return 6
     case 'bunker':

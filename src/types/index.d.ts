@@ -108,7 +108,7 @@ export interface ISigner {
 }
 
 export type TSignerType =
-  'nsec' | 'nip-07' | 'bunker' | 'browser-nsec' | 'ncryptsec' | 'npub' | 'nip-55'
+  'nsec' | 'nip-07' | 'bunker' | 'browser-nsec' | 'ncryptsec' | 'npub' | 'nip-55' | 'tori-email'
 
 export type TAccount = {
   pubkey: string

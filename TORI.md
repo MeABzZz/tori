@@ -29,3 +29,51 @@ metadata; it is not a verified per-post WhatsApp preview. Do not test with priva
   Tori neither requests contacts nor sends messages directly.
 - This is preview sharing, not an account invitation. Local pilot access and revocable,
   single-use signup invites belong to the future authenticated flow. Keep public viewing separate.
+
+## Invite-only email pilot (staging)
+
+This uses Cloudflare Pages Functions and D1, with Supabase Auth delivering and
+verifying email codes via configured SMTP (e.g. Resend). Do not deploy this as
+a ZIP in the Pages dashboard: establish a staging build with Pages Functions,
+using Git integration or Wrangler. Do **not** replace the existing public
+direct-upload demo with this branch; it does not contain its later artwork.
+
+1. Create a dedicated pilot Supabase project. Disable public user creation,
+   keep email auth enabled, set six-digit codes with a short lifetime, and
+   edit the Magic Link email template to include `{{ .Token }}` (no link).
+   Configure SMTP and a verified Tori-controlled From address. Provision each
+   approved tester under Authentication → Users with their consent, using
+   administrative Create user rather than Send invitation; don't send them a
+   password. The app always submits `create_user: false`. Test a rejected
+   address with the live provider before inviting anyone.
+2. Apply `migrations/0001_tori_auth.sql` to an isolated D1 database and bind it
+   as `TORI_DB`. For each tester, insert into `tori_invites.email_hash` the lowercase
+   hex SHA-256 of their trimmed lowercase email address, with no trailing newline.
+   Hashes are private allowlist data, not anonymous identifiers. Set `TORI_AUTH_ORIGIN` to the exact staging HTTPS origin
+   (no trailing slash), `TORI_SUPABASE_URL` to the dedicated project URL,
+   `TORI_SUPABASE_PUBLIC_KEY` to its publishable key, and set
+   `TORI_KEY_ENCRYPTION_KEY` as a server-only Pages secret (a random base64
+   encoded 32-byte key, not the Supabase API key). Keep an encrypted backup of
+   this key apart from the D1 backups. Never put any secret in a VITE_ variable.
+3. Build with `VITE_TORI_EMAIL_AUTH=1` and enable `TORI_AUTH_ENABLED=1` at
+   runtime only on staging. Confirm ordinary guest reading still works;
+   confirm a code is actually delivered, a separate browser recovers the
+   same public key, a follow and a text post propagate to a second account on a
+   designated test relay, and logout prevents signing from that browser.
+4. Invite a small cohort only after that check. This pilot provisions users by
+   email, not by country, so only approve addresses from known local testers.
+   Before any public release, implement fresh-auth key export and account
+   deletion, add automated expiry cleanup for `tori_sessions` and `tori_rate`,
+   and run an independent security review and backup/restore drill. For a
+   pilot takedown, revoke the invite, set the identity's `disabled` flag and revoke its sessions.
+   For a pilot email change, keep the same Supabase UUID; deleting and
+   re-creating the provider user generates a new identity.
+
+Tori hosts the Nostr signing key and can sign on the user's behalf. This is
+not self-custody. The isolated backend holds encrypted keys and only returns
+signed social events, never private keys. An expiring random cookie ties the
+browser to the verified account; only its hash is stored. Email accounts in
+this pilot support public profile/follow/text/reply features, not encrypted DMs,
+private lists, zaps, or uploads that require non-pilot signing kinds. Existing
+advanced Jumble signers are unchanged. Social posts and profiles go to Nostr
+relays; the email address does not.

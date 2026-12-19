@@ -8,6 +8,8 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import GoogleLogo from '@/assets/GoogleLogo'
+import { toriEmailEnabled } from '@/providers/NostrProvider/tori-email.signer'
+import ToriEmailLogin from './ToriEmailLogin'
 import AccountList from '../AccountList'
 import GoogleLogin from './GoogleLogin'
 import NostrConnectLogin from './NostrConnectionLogin'
@@ -15,7 +17,7 @@ import NpubLogin from './NpubLogin'
 import PrivateKeyLogin from './PrivateKeyLogin'
 import Signup from './Signup'
 
-type TAccountManagerPage = 'nsec' | 'bunker' | 'npub' | 'signup' | 'google' | null
+type TAccountManagerPage = 'nsec' | 'bunker' | 'npub' | 'signup' | 'google' | 'tori-email' | null
 
 // Native mobile authentication needs a system-browser callback instead of popup postMessage.
 const SHOW_GOOGLE_LOGIN = POMEGRANATE_ENABLED && (!isNative() || isAndroid())
@@ -25,7 +27,9 @@ export default function AccountManager({ close }: { close?: () => void }) {
 
   return (
     <>
-      {page === 'nsec' ? (
+      {page === 'tori-email' ? (
+        <ToriEmailLogin back={() => setPage(null)} onSuccess={() => close?.()} />
+      ) : page === 'nsec' ? (
         <PrivateKeyLogin back={() => setPage(null)} onLoginSuccess={() => close?.()} />
       ) : page === 'bunker' ? (
         <NostrConnectLogin back={() => setPage(null)} onLoginSuccess={() => close?.()} />
@@ -111,7 +115,16 @@ function AccountManagerNav({
         <p className="text-muted-foreground mt-1 text-sm">
           Log in om mensen te volgen en zelf berichten te plaatsen.
         </p>
-        {SHOW_GOOGLE_LOGIN && (
+        {toriEmailEnabled && (
+          <button
+            type="button"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover mt-4 flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold"
+            onClick={() => setPage('tori-email')}
+          >
+            Verder met e-mail <ChevronRight className="size-4" />
+          </button>
+        )}
+        {SHOW_GOOGLE_LOGIN && !toriEmailEnabled && (
           <button
             type="button"
             className="bg-primary text-primary-foreground hover:bg-primary-hover mt-4 flex w-full items-center gap-3 rounded-xl px-4 py-3"
@@ -126,6 +139,18 @@ function AccountManagerNav({
         )}
         <details className="border-border mt-4 rounded-xl border p-3">
           <summary className="cursor-pointer text-sm font-semibold">Andere inlogopties</summary>
+          {SHOW_GOOGLE_LOGIN && toriEmailEnabled && (
+            <button
+              type="button"
+              className="mt-3 flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+              onClick={() => setPage('google')}
+            >
+              <span className="[&_svg]:size-4">
+                <GoogleLogo />
+              </span>{' '}
+              Verder met Google
+            </button>
+          )}
 
           {isAndroid() && (
             <button
