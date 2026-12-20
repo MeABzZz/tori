@@ -1,3 +1,4 @@
+import { NewsFeedShelf } from '@/components/ToriNews'
 import NormalFeed from '@/components/NormalFeed'
 import { Button } from '@/components/ui/button'
 import { SPECIAL_FEED_ID } from '@/constants'
@@ -46,33 +47,46 @@ export default function FollowingFeed() {
   // Show empty state when user has no followings
   if (hasFollowings === false && subRequests.length > 0) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
-        <UserPlus size={64} className="text-muted-foreground mb-4" strokeWidth={1.5} />
-        <h2 className="mb-2 text-2xl font-semibold">Volg je eerste mensen</h2>
-        <p className="text-muted-foreground mb-6 max-w-md">Zoek iemand die je kent. Als je iemand volgt, verschijnen de nieuwste berichten hier.</p>
-        <div className="flex w-full max-w-md flex-col gap-3 sm:flex-row">
-          <Button size="lg" onClick={() => navigate('search')} className="w-full">
-            <Search className="size-5" />
-            {t('Explore')}
-          </Button>
-          <Button size="lg" variant="outline" onClick={() => navigate('search')} className="w-full">
-            <Search className="size-5" />
-            {t('Search Users')}
-          </Button>
+      <>
+        <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
+          <UserPlus size={64} className="text-muted-foreground mb-4" strokeWidth={1.5} />
+          <h2 className="mb-2 text-2xl font-semibold">Volg je eerste mensen</h2>
+          <p className="text-muted-foreground mb-6 max-w-md">
+            Zoek iemand die je kent. Als je iemand volgt, verschijnen de nieuwste berichten hier.
+          </p>
+          <div className="flex w-full max-w-md flex-col gap-3 sm:flex-row">
+            <Button size="lg" onClick={() => navigate('search')} className="w-full">
+              <Search className="size-5" />
+              {t('Explore')}
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => navigate('search')}
+              className="w-full"
+            >
+              <Search className="size-5" />
+              {t('Search Users')}
+            </Button>
+          </div>
         </div>
-      </div>
+        <NewsFeedShelf empty />
+      </>
     )
   }
 
   return (
-    <NormalFeed
-      feedId={SPECIAL_FEED_ID.FOLLOWING}
-      subRequests={subRequests}
-      onRefresh={() => {
-        initializedPubkeyRef.current = null
-        setRefreshCount((count) => count + 1)
-      }}
-      isPubkeyFeed
-    />
+    <>
+      <NewsFeedShelf />
+      <NormalFeed
+        feedId={SPECIAL_FEED_ID.FOLLOWING}
+        subRequests={subRequests}
+        onRefresh={() => {
+          initializedPubkeyRef.current = null
+          setRefreshCount((count) => count + 1)
+        }}
+        isPubkeyFeed
+      />
+    </>
   )
 }
