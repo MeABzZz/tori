@@ -7,7 +7,7 @@ export default function HomeButton({ collapse }: { collapse: boolean }) {
   const active = display && current === 'home'
 
   return (
-    <SidebarItem title="Home" onClick={() => navigate('home')} active={active} collapse={collapse}>
+    <SidebarItem title="Mijn mensen" onClick={() => navigate('home')} active={active} collapse={collapse}>
       <HouseIcon weight={active ? 'fill' : 'bold'} />
     </SidebarItem>
   )

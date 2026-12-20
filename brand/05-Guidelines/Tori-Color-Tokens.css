@@ -1,0 +1,37 @@
+/* Tori Brand Guide v1.1. Reference tokens, not a deployed stylesheet. */
+:root {
+  --tori-charcoal: #151519;
+  --tori-raised-charcoal: #242429;
+  --tori-cream: #F4F3EC;
+  --tori-soft-white: #FCFBF5;
+  --tori-lime: #C6F94A;
+  --tori-deep-green: #518000;
+  --tori-deep-green-text: #426800;
+  --tori-muted-light: #686870;
+  --tori-muted-dark: #A5A5AD;
+  --tori-line-light: #D9D6CA;
+  --tori-line-dark: #3E3E45;
+  --tori-bg: var(--tori-cream);
+  --tori-surface: var(--tori-soft-white);
+  --tori-fg: var(--tori-charcoal);
+  --tori-fg-muted: var(--tori-muted-light);
+  --tori-action: var(--tori-deep-green);
+  --tori-on-action: var(--tori-soft-white);
+  --tori-accent-text: var(--tori-deep-green-text);
+  --tori-focus: var(--tori-deep-green);
+  --tori-selected: #E9E6DC;
+  --tori-border: var(--tori-line-light);
+}
+.dark {
+  --tori-bg: var(--tori-charcoal);
+  --tori-surface: var(--tori-raised-charcoal);
+  --tori-fg: var(--tori-soft-white);
+  --tori-fg-muted: var(--tori-muted-dark);
+  --tori-action: var(--tori-lime);
+  --tori-on-action: var(--tori-charcoal);
+  --tori-accent-text: var(--tori-lime);
+  --tori-focus: var(--tori-lime);
+  --tori-selected: var(--tori-raised-charcoal);
+  --tori-border: var(--tori-line-dark);
+}
+/* Selection must also have a text/icon/border cue, not color alone. */

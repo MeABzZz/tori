@@ -55,13 +55,13 @@ export default function PostAccountSelector({
     >
       {isAnonymous ? (
         <>
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-400">
+          <div className="bg-primary/15 text-primary dark:text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
             <VenetianMask className="size-5" />
           </div>
           <div className="min-w-0 flex-1 text-start">
             <div className="text-foreground truncate text-sm font-semibold">{t('Anonymous')}</div>
             <span className="bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">
-              <span className="size-1.5 rounded-full bg-violet-500" />
+              <span className="bg-primary size-1.5 rounded-full" />
               {t('One-time identity')}
             </span>
           </div>
@@ -114,13 +114,13 @@ export default function PostAccountSelector({
 
   const anonymousRowInner = (
     <>
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-400">
+      <div className="bg-primary/15 text-primary dark:text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
         <VenetianMask className="size-5" />
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold">{t('Anonymous')}</div>
         <span className="bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">
-          <span className="size-1.5 rounded-full bg-violet-500" />
+          <span className="bg-primary size-1.5 rounded-full" />
           {t('One-time identity')}
         </span>
       </div>
@@ -171,7 +171,7 @@ export default function PostAccountSelector({
                     'flex w-full items-center gap-2 rounded-lg p-2 text-start transition-colors',
                     signableAccounts.length > 0 && 'border-t',
                     isAnonymous
-                      ? 'bg-violet-500/10 ring-1 ring-violet-500/40 ring-inset'
+                      ? 'bg-primary/10 ring-primary/40 ring-1 ring-inset'
                       : 'hover:bg-accent'
                   )}
                   onClick={() => {
@@ -219,7 +219,7 @@ export default function PostAccountSelector({
                 className={cn(
                   'items-center gap-2',
                   isAnonymous &&
-                    'cursor-default bg-violet-500/10 ring-1 ring-violet-500/40 ring-inset focus:bg-violet-500/10'
+                    'bg-primary/10 ring-primary/40 focus:bg-primary/10 cursor-default ring-1 ring-inset'
                 )}
                 onSelect={selectAnonymous}
               >

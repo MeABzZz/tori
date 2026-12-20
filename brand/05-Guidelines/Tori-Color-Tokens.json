@@ -1,0 +1,17 @@
+{
+  "brand": "Tori",
+  "colors": {
+    "Charcoal": "#151519",
+    "Raised charcoal": "#242429",
+    "Cream": "#F4F3EC",
+    "Soft white": "#FCFBF5",
+    "Lime": "#C6F94A",
+    "Deep green": "#518000",
+    "Deep green text": "#426800",
+    "Muted on light": "#686870",
+    "Muted on dark": "#A5A5AD",
+    "Light border": "#D9D6CA",
+    "Dark border": "#3E3E45"
+  },
+  "guideVersion": "1.1"
+}

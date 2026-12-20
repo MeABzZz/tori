@@ -88,7 +88,7 @@ const NoteListPage = forwardRef<TPageRef>((_, ref) => {
 
   return (
     <PrimaryPageLayout
-      pageName="home"
+      pageName="discover"
       ref={layoutRef}
       titlebar={
         <div className="flex h-full items-center justify-between gap-1">

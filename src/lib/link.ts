@@ -12,8 +12,8 @@ export const toNote = (eventOrId: Event | string) => {
 }
 export const toArticleEditor = (event: Event) => `/articles/${getNoteBech32Id(event)}/edit`
 export const toNewArticle = () => '/articles/new'
-export const toJumbleNote = (eventOrId: Event | string) => {
-  return `https://jumble.social${toNote(eventOrId)}`
+export const toToriNote = (eventOrId: Event | string) => {
+  return new URL(toNote(eventOrId), window.location.origin).href
 }
 export const toNoteList = ({
   hashtag,

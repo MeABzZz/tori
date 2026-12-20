@@ -7,7 +7,7 @@ export default function HomeButton() {
   const active = current === 'home' && display
 
   return (
-    <BottomNavigationBarItem active={active} onClick={() => navigate('home')}>
+    <BottomNavigationBarItem label="Mijn mensen" active={active} onClick={() => navigate('home')}>
       <HouseIcon weight={active ? 'fill' : 'regular'} />
     </BottomNavigationBarItem>
   )

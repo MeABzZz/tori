@@ -244,7 +244,7 @@ export const SUPPORTED_KINDS = [
 ]
 
 export const DEFAULT_FEED_TABS: TFeedTabConfig[] = [
-  { id: 'posts', builtin: 'posts', label: 'Notes', hideReplies: true },
+  { id: 'posts', builtin: 'posts', label: 'Feed', hideReplies: true },
   { id: 'postsAndReplies', builtin: 'postsAndReplies', label: 'Replies' },
   { id: '24h', builtin: '24h', label: '24h Pulse' },
   {
