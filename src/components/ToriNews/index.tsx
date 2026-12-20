@@ -129,7 +129,7 @@ export function NewsDirectory() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <h4 className="text-sm font-bold">{channel.name}</h4>
-                    <p className="text-muted-foreground text-xs">Nieuwsbron · Nog niet geclaimd</p>
+                    <p className="text-muted-foreground text-xs">Nieuwsbron</p>
                   </div>
                   <FollowButton
                     channel={channel}
@@ -139,8 +139,11 @@ export function NewsDirectory() {
                 </div>
                 <details className="mt-2">
                   <summary className="cursor-pointer py-2 text-sm font-medium">
-                    Bekijk nieuwsbron
+                    Bekijk profiel
                   </summary>
+                  <p className="bg-muted mb-2 inline-flex rounded-full px-2 py-1 text-xs font-medium">
+                    Nog niet geclaimd
+                  </p>
                   <p className="text-muted-foreground mb-2 text-xs">
                     Tori verzamelt links. Deze pagina wordt niet beheerd door de redactie.
                   </p>
