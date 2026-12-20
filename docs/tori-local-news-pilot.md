@@ -1,0 +1,10 @@
+# Tori local news pilot
+
+Enable in a nonproduction build with `VITE_TORI_NEWS_PILOT=1 npm run build`. With the flag unset the directory and news shelf render nothing. This branch is not a replacement for the live production build.
+
+- Open Ontdekken with an empty search. All three sources are listed. The links are a dated preview snapshot, not a live import.
+- Expand a source to see its disclosure and open the publisher's original. News links are neither user profiles nor posts and do not enter Tori people/post/hashtag search.
+- Follow/unfollow is opt-in, saved per local Tori account (or guest browser), and independent of Nostr follows. The friend feed never receives news posts; the empty-follow shelf shows at most three suggestions, and the non-empty feed has a collapsed shelf only on opt-in.
+- Stable source IDs are reserved in the pilot catalog. Before real claims or cross-device follows, persist follows and source ownership keyed by these IDs on the server. Verify newsroom authority independently via the publisher's established public editorial contact or a domain verification challenge; require explicit consent, log the handover, and keep the source ID so subscriptions survive it. Do not use an email suffix alone as proof. The current preview cannot accept claims.
+- de Ware Tijd's own RSS endpoint returned XML. Starnieuws' latest-news page returned public article links; no first-party RSS was verified. Dagblad Suriname's feed rejected the request, so the preview has only its publisher website link. Don't work around a denied fetch. Get an authorized feed or accept editorial submissions.
+- Before enabling automatic import, verify source permissions and use approved endpoints. Start with URL, source, label/date only; deduplicate by canonical URL and honor removals. No logos, photography, article bodies, Facebook captions or media are copied to the preview. After onboarding an editor, use authorized Page access with explicit cross-posting consent; skip unsupported, restricted, or third-party content and retain a source permalink.
