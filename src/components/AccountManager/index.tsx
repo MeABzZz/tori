@@ -107,7 +107,7 @@ function AccountManagerNav({
     <div onClick={(e) => e.stopPropagation()} className="space-y-5">
       {/* Login methods */}
       <div>
-        <h2 className="text-xl font-semibold tracking-tight">Welkom bij Tori</h2>
+        <h2 className="font-display text-xl font-bold tracking-tight">Welkom bij Tori</h2>
         <p className="text-muted-foreground mt-1 text-sm">
           Log in om mensen te volgen en zelf berichten te plaatsen.
         </p>

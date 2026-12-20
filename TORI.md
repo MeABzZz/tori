@@ -1,4 +1,4 @@
-# Tori web pilot
+# Tori web pilot source
 
 A mobile-first public social feed for Suriname, forked from Jumble (MIT; see LICENSE).
 Mijn mensen uses Jumble's Nostr following feed. Discovery is separate. Posts are public.
@@ -6,7 +6,7 @@ No private circles or chat in the pilot. Public relays may retain copies after d
 
 Run locally with Node 24.24: `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci`, then `npm run dev`.
 Run `npm run build` and `npm test` before deploying. On Netlify, deploy from Git using the
-included configuration. No production domain or search indexing in this preview.
+included configuration. This branch is the web pilot source, not a mirror of the live Cloudflare deployment. The public app is [jointori.app](https://jointori.app/).
 
 Before opening the pilot: verify signing, post creation and following with two disposable
 accounts on a designated test relay; supply a curated local discovery feed, verify reporting
@@ -19,7 +19,7 @@ metadata; it is not a verified per-post WhatsApp preview. Do not test with priva
 - Account recovery must recover the same Nostr identity, not generate a fresh public key at each login. Select an audited signer and document custody/trust, recovery, export, and revocation before enabling signups. Test two people and two devices against a staging relay before opening it up.
 
 ## Brand system
-- Use the approved A wordmark. Interface typography: Inter Variable (self-hosted, SIL OFL); the wordmark is custom artwork, not live text.
+- Use the approved centered-dot wordmark. Use self-hosted Sora Bold for key headings and Inter for body and controls. See [Brand Guide v1.1](brand/05-Guidelines/Tori-Brand-Guide.pdf).
 - Light surfaces: warm cream `#F4F3EC` and soft white `#FCFBF5`. Dark surfaces: charcoal `#151519` and raised `#242429`. Use lime `#C6F94A` on charcoal and dark green `#518000` on light for contrast.
 - Tab accents, buttons, and focus rings use one shared palette. Do not restore the upstream custom accent picker or override the tokens from browser storage. Light/dark/system preferences still work.
 

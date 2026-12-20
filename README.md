@@ -1,3 +1,5 @@
+> **Tori fork:** [Live app](https://jointori.app/) · [Tori web pilot](TORI.md) · [Brand kit](brand/README.md). The upstream Jumble README follows.
+
 <div align="center">
   <picture>
     <img src="./resources/logo-light.svg" alt="Jumble Logo" width="400" />

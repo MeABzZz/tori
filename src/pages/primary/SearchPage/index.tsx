@@ -22,7 +22,7 @@ const SearchPage = forwardRef<TPageRef>((_, ref) => {
   return (
     <PrimaryPageLayout ref={layout} pageName="search" title="Ontdekken" displayScrollToTopButton>
       <section className="bg-card mx-3 mt-4 rounded-2xl border p-4 sm:mx-5 sm:p-6">
-        <h1 className="text-xl font-semibold tracking-tight">Vind mensen en berichten</h1>
+        <h1 className="font-display text-xl font-bold tracking-tight">Vind mensen en berichten</h1>
         <p className="text-muted-foreground mt-1 mb-4 text-sm">
           Zoek op naam of onderwerp en volg de mensen die je wilt terugzien.
         </p>
