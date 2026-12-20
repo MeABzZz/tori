@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { channels, parseNewsFollows, pickStories, stories } from './catalog'
+import { channels, defaultNewsIds, parseNewsFollows, pickStories, stories } from './catalog'
 
 describe('local news pilot', () => {
   it('never auto-follows and tolerates corrupt or unexpected browser data', () => {
@@ -16,6 +16,12 @@ describe('local news pilot', () => {
       'de-ware-tijd',
       'starnieuws'
     ])
+  })
+
+  it('keeps international sources out of default suggestions', () => {
+    expect(defaultNewsIds).not.toContain('cnn')
+    expect(defaultNewsIds).not.toContain('al-jazeera')
+    expect(parseNewsFollows('["cnn"]')).toEqual(['cnn'])
   })
 
   it('links directly to the declared publisher on HTTPS', () => {

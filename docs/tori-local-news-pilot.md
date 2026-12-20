@@ -2,7 +2,7 @@
 
 Enable in a nonproduction build with `VITE_TORI_NEWS_PILOT=1 npm run build`. With the flag unset the directory and news shelf render nothing. This branch is not a replacement for the live production build.
 
-- Open Ontdekken with an empty search. All three sources are listed. The links are a dated preview snapshot, not a live import.
+- Open Ontdekken with an empty search. Eight Surinamese and two international sources are listed separately. Only local sources can appear as default suggestions. The links are a dated preview snapshot, not a live import.
 - Expand a source to see its disclosure and open the publisher's original. News links are neither user profiles nor posts and do not enter Tori people/post/hashtag search.
 - Follow/unfollow is opt-in, saved per local Tori account (or guest browser), and independent of Nostr follows. The friend feed never receives news posts; the empty-follow shelf shows at most three suggestions, and the non-empty feed has a collapsed shelf only on opt-in.
 - Stable source IDs are reserved in the pilot catalog. Before real claims or cross-device follows, persist follows and source ownership keyed by these IDs on the server. Verify newsroom authority independently via the publisher's established public editorial contact or a domain verification challenge; require explicit consent, log the handover, and keep the source ID so subscriptions survive it. Do not use an email suffix alone as proof. The current preview cannot accept claims.

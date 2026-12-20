@@ -5,6 +5,9 @@ import { ArrowUpRight, Newspaper } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import {
   channels,
+  defaultNewsIds,
+  localChannels,
+  worldChannels,
   newsPilot,
   parseNewsFollows,
   pickStories,
@@ -104,44 +107,58 @@ export function NewsDirectory() {
         <span className="bg-muted rounded-full px-2 py-1 text-xs font-medium">Proefversie</span>
       </div>
       <p className="text-muted-foreground mb-4 text-sm">
-        Volg lokale nieuwsbronnen. Je keuze blijft op dit apparaat.
+        Kies zelf je nieuwsbronnen. Je keuze blijft op dit apparaat.
       </p>
-      <ul className="space-y-3">
-        {channels.map((channel) => (
-          <li className="rounded-xl border p-3" key={channel.id}>
-            <div className="flex flex-wrap items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="bg-muted grid size-10 shrink-0 place-items-center rounded-lg text-xs font-bold"
-              >
-                {channel.mark}
-              </span>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold">{channel.name}</h3>
-                <p className="text-muted-foreground text-xs">Nieuwsbron · Nog niet geclaimd</p>
-              </div>
-              <FollowButton channel={channel} followed={ids.includes(channel.id)} toggle={toggle} />
-            </div>
-            <details className="mt-2">
-              <summary className="cursor-pointer py-2 text-sm font-medium">
-                Bekijk nieuwsbron
-              </summary>
-              <p className="text-muted-foreground mb-2 text-xs">
-                Tori verzamelt links. Deze pagina wordt niet beheerd door de redactie.
-              </p>
-              <HeadlineList ids={[channel.id]} />
-              <a
-                href={channel.site}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-10 items-center gap-1 text-sm font-medium underline"
-              >
-                Naar de website <ArrowUpRight aria-hidden="true" className="size-3" />
-              </a>
-            </details>
-          </li>
-        ))}
-      </ul>
+      {(
+        [
+          { title: 'Suriname', sources: localChannels },
+          { title: 'Wereldnieuws', sources: worldChannels }
+        ] as const
+      ).map(({ title, sources }) => (
+        <section key={title} className="mt-5" aria-label={title}>
+          <h3 className="font-display mb-2 text-base font-bold">{title}</h3>
+          <ul className="space-y-3">
+            {sources.map((channel) => (
+              <li className="rounded-xl border p-3" key={channel.id}>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="bg-muted grid size-10 shrink-0 place-items-center rounded-lg text-xs font-bold"
+                  >
+                    {channel.mark}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-sm font-bold">{channel.name}</h4>
+                    <p className="text-muted-foreground text-xs">Nieuwsbron · Nog niet geclaimd</p>
+                  </div>
+                  <FollowButton
+                    channel={channel}
+                    followed={ids.includes(channel.id)}
+                    toggle={toggle}
+                  />
+                </div>
+                <details className="mt-2">
+                  <summary className="cursor-pointer py-2 text-sm font-medium">
+                    Bekijk nieuwsbron
+                  </summary>
+                  <p className="text-muted-foreground mb-2 text-xs">
+                    Tori verzamelt links. Deze pagina wordt niet beheerd door de redactie.
+                  </p>
+                  <HeadlineList ids={[channel.id]} />
+                  <a
+                    href={channel.site}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center gap-1 text-sm font-medium underline"
+                  >
+                    Naar de website <ArrowUpRight aria-hidden="true" className="size-3" />
+                  </a>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </section>
   )
 }
@@ -190,7 +207,7 @@ export function NewsFeedShelf({ empty = false }: { empty?: boolean }) {
         </Button>
       </div>
       {empty ? (
-        <HeadlineList ids={ids.length ? ids : channels.map(({ id }) => id)} />
+        <HeadlineList ids={ids.length ? ids : defaultNewsIds} />
       ) : (
         <details>
           <summary className="cursor-pointer py-2 text-sm">Nieuws van bronnen die je volgt</summary>
