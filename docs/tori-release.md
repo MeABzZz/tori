@@ -32,7 +32,9 @@ signup tests; do not test with a production identity or a real user's OTP.
    reviewed archive for all evidence.
 5. Only after parity is demonstrated: use the protected production release
    flow, record commit, preview, deployment and rollback IDs, and smoke test
-   both sign-in methods without changing credentials. Treat exact GitHub
+   both sign-in methods without changing credentials. Confirm any legacy Worker
+   overlay on `/sw.js` serves the updated offline worker; API callbacks must go
+   to the network, including from an installed app with an older cache. Treat exact GitHub
    provenance as a release requirement. See [recovery notes](recovery/production-reconciliation.md)
    for the remaining Cloudflare permission setup and the current restriction
    against promoting this candidate.

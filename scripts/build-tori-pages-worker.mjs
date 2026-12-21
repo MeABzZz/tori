@@ -1,5 +1,12 @@
 import { rolldown } from 'rolldown'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+
+// A generated app shell must not consume an OAuth callback.
+const navigationApiDenylist = /^\/api(?:[/?]|$)/
+const sw = readFileSync('dist/sw.js', 'utf8')
+if (!sw.includes('denylist:[' + String(navigationApiDenylist))) {
+  throw new Error('Workbox app shell must exclude API navigations before packaging Tori')
+}
 
 const bundle = await rolldown({
   input: 'server/tori-pages-worker.ts',

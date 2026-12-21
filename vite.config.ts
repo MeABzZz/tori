@@ -15,6 +15,9 @@ export default defineConfig(({ mode }) => ({
         globDirectory: 'dist/',
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
+        // OAuth callbacks are top-level GET navigations with short-lived codes.
+        // The offline app shell must never handle a server API endpoint.
+        navigateFallbackDenylist: [/^\/api(?:[/?]|$)/],
         importScripts: ['/notification-sw.js']
       },
       devOptions: {
