@@ -128,7 +128,6 @@ export default function KindFilter({
               }}
             >
               <p className="leading-none font-medium">{t(label)}</p>
-              <p className="text-muted-foreground text-xs">kind {kindGroup.join(', ')}</p>
             </div>
           )
         })}

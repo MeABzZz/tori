@@ -198,28 +198,34 @@ export function NostrProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let disposed = false
     const callbackUrl = new URL(window.location.href)
-    const googleResult = toriEmailEnabled && callbackUrl.searchParams.get('tori-google')
+    const legacyGoogleResult = callbackUrl.searchParams.get('tori-google')
+    const googleResult =
+      toriEmailEnabled &&
+      (callbackUrl.searchParams.get('tori-auth') ??
+        (legacyGoogleResult === '1' ? 'ready' : legacyGoogleResult))
+    const clearGoogleResult = () => {
+      callbackUrl.searchParams.delete('tori-auth')
+      callbackUrl.searchParams.delete('tori-google')
+      window.history.replaceState(window.history.state, '', callbackUrl)
+    }
     const init = async () => {
-      if (googleResult === '1') {
+      if (googleResult === 'ready') {
         const attempt = beginLogin()
         try {
           const found = await ToriEmailSigner.restore()
           const pubkey = await found.getPublicKey()
           if (disposed) return
-          callbackUrl.searchParams.delete('tori-google')
-          window.history.replaceState(window.history.state, '', callbackUrl)
+          clearGoogleResult()
           return login(found, { pubkey, signerType: 'tori-email' }, attempt)
         } catch (error) {
           if (disposed) return
-          callbackUrl.searchParams.delete('tori-google')
-          window.history.replaceState(window.history.state, '', callbackUrl)
+          clearGoogleResult()
           toast.error('Inloggen met Google is niet gelukt.')
           throw error
         }
       }
       if (googleResult === 'failed') {
-        callbackUrl.searchParams.delete('tori-google')
-        window.history.replaceState(window.history.state, '', callbackUrl)
+        clearGoogleResult()
         toast.error('Inloggen met Google is niet gelukt.')
       }
       if (hasNostrLoginHash()) {

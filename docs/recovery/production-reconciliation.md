@@ -42,8 +42,8 @@ Before promoting any recovery build, independently check public signup by email
 and Google end to end, an existing user's account on another device, the
 Tori-only directory, follow list persistence and follow notifications, the news
 and events overlays, and iOS PWA refresh. Do not substitute the mock provider
-tests for real staging sign-in. The live follow / notification routes and feed
-overlays are not fully reconstructed in this candidate.
+tests for real staging sign-in. The follow routes, in-app inbox and existing news/event cards have been rebuilt.
+Real relays, providers, styling, and iOS refresh are still staging checks.
 
 A later production cutover must use the reviewed commit through a protected
 GitHub production environment with the only CI deployment credential; retain

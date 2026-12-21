@@ -2,7 +2,7 @@ import { SPECIAL_FEED_ID } from '@/constants'
 import { getDefaultRelayUrls, getSearchRelayUrls } from '@/lib/relay'
 import { TSearchParams } from '@/types'
 import ToriSearchFeed from './ToriSearchFeed'
-import Profile from '../Profile'
+import ToriDirectoryProfile from './ToriDirectoryProfile'
 import { ProfileListBySearch } from '../ProfileListBySearch'
 import Relay from '../Relay'
 import TrendingNotes from '../TrendingNotes'
@@ -12,7 +12,7 @@ export default function SearchResult({ searchParams }: { searchParams: TSearchPa
     return <TrendingNotes />
   }
   if (searchParams.type === 'profile') {
-    return <Profile id={searchParams.search} />
+    return <ToriDirectoryProfile id={searchParams.search} />
   }
   if (searchParams.type === 'profiles') {
     return <ProfileListBySearch search={searchParams.search} />

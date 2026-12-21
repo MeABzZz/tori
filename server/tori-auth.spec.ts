@@ -283,6 +283,44 @@ describe('Recovered public signup paths', () => {
     expect(db.prepare('SELECT COUNT(*) as n FROM tori_identities').get()?.n).toBe(1)
   })
 
+  it('does not tell people a code was sent or invalid when the public provider throttled', async () => {
+    const { env } = fixture()
+    Object.assign(env, publicEnv)
+    const provider = vi.fn<typeof fetch>(async (url) => {
+      if (new URL(String(url)).pathname === '/turnstile/v0/siteverify')
+        return Response.json({ success: true, hostname: 'tori-staging.example' })
+      return new Response('{}', { status: 429 })
+    })
+    for (const route of ['start', 'verify']) {
+      const response = await handler(
+        new Request(origin + '/api/tori-auth/' + route, {
+          method: 'POST',
+          headers: { Origin: origin, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'new@example.com', challenge: 'test', code: '12345678' })
+        }),
+        env,
+        provider
+      )
+      expect(response.status).toBe(429)
+      expect(await response.json()).toEqual({ error: 'rate_limited' })
+    }
+  })
+
+  it('keeps live rate buckets and removes expired ones during normal use', async () => {
+    const { env, db, post } = fixture()
+    Object.assign(env, publicEnv)
+    const insert = db.prepare('INSERT INTO tori_rate (bucket, hits, expires_at) VALUES (?, ?, ?)')
+    insert.run('expired-fixture', 1, 1)
+    insert.run('active-fixture', 1, Math.floor(Date.now() / 1000) + 3600)
+    expect((await post('start', { email: 'a@example.com' })).status).toBe(400)
+    expect(
+      db.prepare('SELECT 1 FROM tori_rate WHERE bucket=?').get('expired-fixture')
+    ).toBeUndefined()
+    expect(db.prepare('SELECT 1 FROM tori_rate WHERE bucket=?').get('active-fixture')).toBeDefined()
+    // The rejected challenge may consume an IP slot, but not the recipient's quota.
+    expect(db.prepare('SELECT COUNT(*) AS n FROM tori_rate').get()?.n).toBe(2)
+  })
+
   it('starts Google with a same-origin POST, redeems PKCE and reuses the verified account', async () => {
     const { env, db, post } = fixture()
     const email = await post('verify', { email: 'a@example.com', code: '123456' })
@@ -327,17 +365,17 @@ describe('Recovered public signup paths', () => {
         env,
         provider
       )
-    expect((await finish('')).headers.get('Location')).toBe('/?tori-google=failed')
+    expect((await finish('')).headers.get('Location')).toBe('/?tori-auth=failed')
     expect(provider).not.toHaveBeenCalled()
     const completed = await finish(pkce)
-    expect(completed.headers.get('Location')).toBe('/?tori-google=1')
+    expect(completed.headers.get('Location')).toBe('/?tori-auth=ready')
     const session = completed.headers
       .getSetCookie()
       .find((c) => c.startsWith('__Host-tori_session='))!
       .split(';')[0]
     expect(await (await post('session', active, session)).json()).toEqual(active)
     expect(db.prepare('SELECT COUNT(*) as n FROM tori_identities').get()?.n).toBe(1)
-    expect((await finish(pkce)).headers.get('Location')).toBe('/?tori-google=failed')
+    expect((await finish(pkce)).headers.get('Location')).toBe('/?tori-auth=failed')
   })
 
   it('only exposes active public keys and honors the cursor', async () => {

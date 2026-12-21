@@ -2,6 +2,8 @@ import { finalizeEvent, generateSecretKey, getPublicKey, type EventTemplate } fr
 
 import { recordAnonymousFunnelStep, recordCompletedToriProfile } from './tori-signup-funnel'
 
+import { FollowError, isToriFollowRoute, toriFollowAction } from './tori-follow'
+
 type Statement = {
   bind(...values: (string | number)[]): Statement
   first<T>(): Promise<T | null>
@@ -141,6 +143,16 @@ async function limit(env: Env, key: string, limit: number, seconds: number) {
     .bind(await digest(key + ':' + start), start + seconds)
     .first<{ hits: number }>()
   if (!row || row.hits > limit) throw new HttpError(429, 'rate_limited')
+  // Expiry must mean removal too; window-scoped counters are not a history.
+  // Work is bounded and cleanup failure must not block sign-in.
+  if (row.hits === 1) {
+    await env.TORI_DB.prepare(
+      'DELETE FROM tori_rate WHERE bucket IN (SELECT bucket FROM tori_rate WHERE expires_at<=? ORDER BY expires_at LIMIT 32)'
+    )
+      .bind(now)
+      .run()
+      .catch(() => {})
+  }
 }
 function emailFrom(input: Body) {
   const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : ''
@@ -257,9 +269,10 @@ async function finishGoogle(req: Request, env: Env, fetcher: typeof fetch) {
     if (!user?.id || !user.email || !user.email_confirmed_at)
       throw new HttpError(401, 'invalid_code')
     const { cookie } = await establishSession(req, env, user.id)
-    return redirect('/?tori-google=1', [cleared, cookie])
+    // Keep the callback marker understood by the live and cached PWA shell.
+    return redirect('/?tori-auth=ready', [cleared, cookie])
   } catch {
-    return redirect('/?tori-google=failed', [cleared])
+    return redirect('/?tori-auth=failed', [cleared])
   }
 }
 async function readIdentity(env: Env, id: string) {
@@ -420,10 +433,11 @@ export async function handler(req: Request, env: Env, fetcher: typeof fetch = fe
     if (route === 'start') {
       const email = emailFrom(input)
       await limit(env, 'start-ip:' + ip, 20, 3600)
-      await limit(env, 'start-email:' + email, 5, 3600)
       await checkChallenge(env, input, fetcher)
+      await limit(env, 'start-email:' + email, 5, 3600)
       if (!publicSignup(env) && !(await isInvited(env, email))) return json({ ok: true })
       const result = await supabase(env, 'otp', { email, create_user: publicSignup(env) }, fetcher)
+      if (publicSignup(env) && result.status === 429) throw new HttpError(429, 'rate_limited')
       if (result.status >= 500) throw new HttpError(503, 'unavailable')
       return json({ ok: true })
     }
@@ -433,11 +447,12 @@ export async function handler(req: Request, env: Env, fetcher: typeof fetch = fe
       if (!(publicSignup(env) ? /^\d{8}$/ : /^\d{6}$/).test(token))
         throw new HttpError(400, 'invalid_input')
       await limit(env, 'verify-ip:' + ip, 40, 3600)
-      await limit(env, 'verify-email:' + email, 10, 900)
       await checkChallenge(env, input, fetcher)
+      await limit(env, 'verify-email:' + email, 10, 900)
       if (!publicSignup(env) && !(await isInvited(env, email)))
         throw new HttpError(401, 'invalid_code')
       const result = await supabase(env, 'verify', { email, token, type: 'email' }, fetcher)
+      if (publicSignup(env) && result.status === 429) throw new HttpError(429, 'rate_limited')
       if (result.status >= 500) throw new HttpError(503, 'unavailable')
       if (!result.ok) throw new HttpError(401, 'invalid_code')
       const verified = (await result.json()) as {
@@ -448,6 +463,27 @@ export async function handler(req: Request, env: Env, fetcher: typeof fetch = fe
         throw new HttpError(401, 'invalid_code')
       const created = await establishSession(req, env, user.id)
       return json({ pubkey: created.pubkey }, 200, created.cookie)
+    }
+    if (isToriFollowRoute(route)) {
+      const identity = await readSession(env, req)
+      await limit(env, route + ':' + identity.auth_id, route === 'follow-change' ? 30 : 120, 60)
+      try {
+        return json(
+          await toriFollowAction(env.TORI_DB, route, identity, input, async (draft) => {
+            const raw = await open(identity, env)
+            try {
+              if (getPublicKey(raw) !== identity.pubkey)
+                throw new Error('Signing vault identity mismatch')
+              return finalizeEvent(checkedDraft(draft), raw)
+            } finally {
+              raw.fill(0)
+            }
+          })
+        )
+      } catch (error) {
+        if (error instanceof FollowError) throw new HttpError(error.status, error.code)
+        throw error
+      }
     }
     if (route === 'logout') {
       const token = sessionToken(req)

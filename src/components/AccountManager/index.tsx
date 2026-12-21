@@ -142,7 +142,7 @@ function AccountManagerNav({
         {toriEmailEnabled && emailStatus === 'ready' && (
           <button
             type="button"
-            className="bg-primary text-primary-foreground hover:bg-primary-hover mt-4 flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover mt-4 flex min-h-11 w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold"
             onClick={() => {
               if (!accounts.length) markToriSignupStep('signup_start')
               setPage('tori-email')
@@ -168,10 +168,12 @@ function AccountManagerNav({
           >
             <button
               type="submit"
-              className="mt-3 flex w-full items-center gap-3 rounded-xl border px-4 py-3"
+              className="mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl border px-4 py-3"
             >
               <span className="flex size-7 items-center justify-center rounded-full bg-white [&_svg]:size-4">
-                <GoogleLogo />
+                <span aria-hidden="true">
+                  <GoogleLogo />
+                </span>
               </span>
               <span className="flex-1 text-start text-sm font-semibold">Verder met Google</span>
               <ChevronRight className="size-4" />
@@ -185,7 +187,9 @@ function AccountManagerNav({
             onClick={() => setPage('google')}
           >
             <span className="flex size-7 items-center justify-center rounded-full bg-white [&_svg]:size-4">
-              <GoogleLogo />
+              <span aria-hidden="true">
+                <GoogleLogo />
+              </span>
             </span>
             <span className="flex-1 text-start text-sm font-semibold">Verder met Google</span>
             <ChevronRight className="size-4" />

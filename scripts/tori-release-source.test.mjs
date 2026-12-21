@@ -12,6 +12,10 @@ function check(t) {
   const dir = mkdtempSync(join(tmpdir(), 'tori-release-test-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   mkdirSync(join(dir, 'assets'))
+  writeFileSync(join(dir, 'index.html'), '<!doctype html>')
+  writeFileSync(join(dir, '_routes.json'), '{"version":1}')
+  mkdirSync(join(dir, '.well-known'))
+  writeFileSync(join(dir, '.well-known', 'assetlinks.json'), '[]')
   writeFileSync(join(dir, 'assets', 'app.js'), 'export default 42')
   writeFileSync(join(dir, '_worker.js'), 'export default {fetch(){}}')
   return dir
@@ -48,4 +52,16 @@ test('rejects a different source commit or symlink in payload', (t) => {
   assert.throws(() => assertReleasePayload(dir, 'b'.repeat(40)), /does not match/)
   symlinkSync('_worker.js', join(dir, 'alias.js'))
   assert.throws(() => assertReleasePayload(dir, commit), /Non-regular/)
+})
+
+test('refuses an incomplete or credential-containing artifact', (t) => {
+  const dir = check(t)
+  rmSync(join(dir, '_worker.js'))
+  assert.throws(
+    () => stampCiBuild(dir, env, git),
+    /Missing required regular release file: _worker.js/
+  )
+  writeFileSync(join(dir, '_worker.js'), 'export default {}')
+  writeFileSync(join(dir, '.dev.vars.local'), 'TOKEN=do-not-package')
+  assert.throws(() => stampCiBuild(dir, env, git), /Credential-like release entry/)
 })

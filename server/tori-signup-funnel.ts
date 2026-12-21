@@ -1,4 +1,5 @@
 import { verifyEvent, type Event } from 'nostr-tools'
+import { toriDisplayName } from '../src/lib/tori-profile'
 
 type Statement = {
   bind(...values: (string | number)[]): Statement
@@ -40,22 +41,18 @@ export async function recordCompletedToriProfile(db: FunnelDb, pubkey: string, e
   )
     return false
 
-  let name: string
   try {
     if (!verifyEvent(metadata)) return false
     const profile = JSON.parse(metadata.content)
-    if (typeof profile?.name !== 'string' || profile.display_name !== profile.name) return false
-    name = profile.name.trim().normalize('NFC')
+    if (
+      typeof profile?.name !== 'string' ||
+      profile.display_name !== profile.name ||
+      !toriDisplayName(profile.name)
+    )
+      return false
   } catch {
     return false
   }
-  if (
-    !name ||
-    Array.from(name).length > 40 ||
-    /[\u0000-\u001f\u007f-\u009f]/.test(name) ||
-    /[^\s@]+@[^\s@]+\.[^\s@]+/.test(name)
-  )
-    return false
 
   await db
     .prepare(

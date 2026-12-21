@@ -7,12 +7,24 @@ import { resolve, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const provenance = 'tori-release.json'
+const required = ['index.html', '_worker.js', '_routes.json']
+const sensitive =
+  /^(?:\.env(?:\.|$)|\.dev\.vars(?:\.|$)|\.git$|\.wrangler$)|\.(?:pem|key|p12|pfx|jks|keystore)$/i
 const sha = /^[0-9a-f]{40}$/
 
 function fingerprint(dir) {
+  if (!lstatSync(dir).isDirectory()) throw Error('Release payload must be a directory')
+  for (const name of required) {
+    try {
+      if (!lstatSync(resolve(dir, name)).isFile()) throw Error('Invalid payload entry')
+    } catch {
+      throw Error('Missing required regular release file: ' + name)
+    }
+  }
   const entries = []
   const walk = (root) => {
     for (const name of readdirSync(root).sort()) {
+      if (sensitive.test(name)) throw Error('Credential-like release entry: ' + name)
       const full = resolve(root, name)
       const path = relative(dir, full).split(sep).join('/')
       const info = lstatSync(full)

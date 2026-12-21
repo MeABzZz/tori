@@ -9,6 +9,8 @@ import { useId, useRef, useState, type FormEvent } from 'react'
 export default function CompleteToriProfile() {
   const { account, profile, profileEvent, publish, updateProfileEvent } = useNostr()
   const inputId = useId()
+  const hintId = useId()
+  const errorId = useId()
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -59,8 +61,8 @@ export default function CompleteToriProfile() {
   return (
     <section className="mx-3 mb-4 rounded-2xl border p-4 sm:mx-5">
       <h2 className="text-lg font-semibold">Hoe mogen we je noemen?</h2>
-      <p className="text-muted-foreground mt-1 text-sm">
-        Deze naam is openbaar. Je inlogadres wordt niet op je profiel gezet.
+      <p id={hintId} className="text-muted-foreground mt-1 text-sm">
+        Deze naam is openbaar en hoeft niet uniek te zijn. Je e-mailadres blijft privé.
       </p>
       <form className="mt-4 space-y-3" onSubmit={submit} aria-busy={busy}>
         <label htmlFor={inputId} className="text-sm font-medium">
@@ -69,7 +71,13 @@ export default function CompleteToriProfile() {
         <Input
           id={inputId}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value)
+            setError('')
+          }}
+          className="min-h-11"
+          aria-invalid={!!error}
+          aria-describedby={error ? `${hintId} ${errorId}` : hintId}
           autoComplete="nickname"
           placeholder="Je naam of bijnaam"
           maxLength={80}
@@ -77,11 +85,11 @@ export default function CompleteToriProfile() {
           required
         />
         {error && (
-          <p role="alert" className="text-destructive text-sm">
+          <p id={errorId} role="alert" className="text-destructive text-sm">
             {error}
           </p>
         )}
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={busy}>
           {busy ? 'Opslaan…' : 'Profielnaam opslaan'}
         </Button>
       </form>
