@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import GoogleLogo from '@/assets/GoogleLogo'
-import { toriEmailAvailable, toriEmailEnabled } from '@/providers/NostrProvider/tori-email.signer'
+import { markToriSignupStep } from '@/lib/tori-signup-funnel'
+import { toriAuthStatus, toriEmailEnabled } from '@/providers/NostrProvider/tori-email.signer'
 import ToriEmailLogin from './ToriEmailLogin'
 import AccountList from '../AccountList'
 import GoogleLogin from './GoogleLogin'
@@ -24,11 +25,12 @@ const SHOW_GOOGLE_LOGIN = POMEGRANATE_ENABLED && (!isNative() || isAndroid())
 
 export default function AccountManager({ close }: { close?: () => void }) {
   const [page, setPage] = useState<TAccountManagerPage>(null)
+  const [siteKey, setSiteKey] = useState<string>()
 
   return (
     <>
       {page === 'tori-email' ? (
-        <ToriEmailLogin back={() => setPage(null)} onSuccess={() => close?.()} />
+        <ToriEmailLogin siteKey={siteKey} back={() => setPage(null)} onSuccess={() => close?.()} />
       ) : page === 'nsec' ? (
         <PrivateKeyLogin back={() => setPage(null)} onLoginSuccess={() => close?.()} />
       ) : page === 'bunker' ? (
@@ -40,16 +42,18 @@ export default function AccountManager({ close }: { close?: () => void }) {
       ) : page === 'google' ? (
         <GoogleLogin back={() => setPage(null)} onLoginSuccess={() => close?.()} />
       ) : (
-        <AccountManagerNav setPage={setPage} close={close} />
+        <AccountManagerNav setSiteKey={setSiteKey} setPage={setPage} close={close} />
       )}
     </>
   )
 }
 
 function AccountManagerNav({
+  setSiteKey,
   setPage,
   close
 }: {
+  setSiteKey: (key?: string) => void
   setPage: (page: TAccountManagerPage) => void
   close?: () => void
 }) {
@@ -59,6 +63,7 @@ function AccountManagerNav({
   const hasPrimaryLogin = hasExtension || isAndroid()
   const [signerBusy, setSignerBusy] = useState(false)
   const [emailStatus, setEmailStatus] = useState<'checking' | 'ready' | 'unavailable'>('checking')
+  const [toriGoogle, setToriGoogle] = useState(false)
   useEffect(() => {
     if (!toriEmailEnabled) return
     const controller = new AbortController()
@@ -66,9 +71,13 @@ function AccountManagerNav({
       setEmailStatus('unavailable')
       controller.abort()
     }, 5000)
-    void toriEmailAvailable(controller.signal).then((available) => {
+    void toriAuthStatus(controller.signal).then((status) => {
       clearTimeout(timeout)
-      if (!controller.signal.aborted) setEmailStatus(available ? 'ready' : 'unavailable')
+      if (!controller.signal.aborted) {
+        setEmailStatus(status.enabled ? 'ready' : 'unavailable')
+        setToriGoogle(status.enabled && !!status.google)
+        setSiteKey(status.siteKey)
+      }
     })
     return () => {
       clearTimeout(timeout)
@@ -129,14 +138,15 @@ function AccountManagerNav({
       {/* Login methods */}
       <div>
         <h2 className="text-xl font-semibold tracking-tight">Welkom bij Tori</h2>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Log in om mensen te volgen en zelf berichten te plaatsen.
-        </p>
+        <p className="text-muted-foreground mt-1 text-sm">Maak gratis een account of log in.</p>
         {toriEmailEnabled && emailStatus === 'ready' && (
           <button
             type="button"
             className="bg-primary text-primary-foreground hover:bg-primary-hover mt-4 flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold"
-            onClick={() => setPage('tori-email')}
+            onClick={() => {
+              if (!accounts.length) markToriSignupStep('signup_start')
+              setPage('tori-email')
+            }}
           >
             Verder met e-mail <ChevronRight className="size-4" />
           </button>
@@ -147,6 +157,26 @@ function AccountManagerNav({
               ? 'E-mailinlog wordt geladen…'
               : 'Inloggen met e-mail is tijdelijk niet beschikbaar.'}
           </p>
+        )}
+        {toriGoogle && (
+          <form
+            method="post"
+            action="/api/tori-auth/oauth/start"
+            onSubmit={() => {
+              if (!accounts.length) markToriSignupStep('signup_start')
+            }}
+          >
+            <button
+              type="submit"
+              className="mt-3 flex w-full items-center gap-3 rounded-xl border px-4 py-3"
+            >
+              <span className="flex size-7 items-center justify-center rounded-full bg-white [&_svg]:size-4">
+                <GoogleLogo />
+              </span>
+              <span className="flex-1 text-start text-sm font-semibold">Verder met Google</span>
+              <ChevronRight className="size-4" />
+            </button>
+          </form>
         )}
         {SHOW_GOOGLE_LOGIN && !toriEmailEnabled && (
           <button

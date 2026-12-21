@@ -1,7 +1,7 @@
 import { SPECIAL_FEED_ID } from '@/constants'
 import { getDefaultRelayUrls, getSearchRelayUrls } from '@/lib/relay'
 import { TSearchParams } from '@/types'
-import NormalFeed from '../NormalFeed'
+import ToriSearchFeed from './ToriSearchFeed'
 import Profile from '../Profile'
 import { ProfileListBySearch } from '../ProfileListBySearch'
 import Relay from '../Relay'
@@ -19,30 +19,22 @@ export default function SearchResult({ searchParams }: { searchParams: TSearchPa
   }
   if (searchParams.type === 'notes') {
     return (
-      <NormalFeed
+      <ToriSearchFeed
         feedId={SPECIAL_FEED_ID.SEARCH}
         subRequests={[{ urls: getSearchRelayUrls(), filter: { search: searchParams.search } }]}
-        showRelayCloseReason
       />
     )
   }
   if (searchParams.type === 'hashtag') {
     return (
-      <NormalFeed
+      <ToriSearchFeed
         feedId={SPECIAL_FEED_ID.HASHTAG}
         subRequests={[{ urls: getDefaultRelayUrls(), filter: { '#t': [searchParams.search] } }]}
-        showRelayCloseReason
       />
     )
   }
   if (searchParams.type === 'nak') {
-    return (
-      <NormalFeed
-        feedId={SPECIAL_FEED_ID.NAK}
-        subRequests={[searchParams.request]}
-        showRelayCloseReason
-      />
-    )
+    return <ToriSearchFeed feedId={SPECIAL_FEED_ID.NAK} subRequests={[searchParams.request]} />
   }
   return <Relay url={searchParams.search} />
 }

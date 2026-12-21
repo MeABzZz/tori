@@ -1,5 +1,5 @@
 import { useFeed } from '@/providers/FeedProvider'
-import fayan from '@/services/fayan.service'
+import { searchToriProfiles } from '@/services/tori-directory.service'
 import { TProfile } from '@/types'
 import { useEffect, useState } from 'react'
 import { useFetchRelayInfos } from './useFetchRelayInfos'
@@ -12,6 +12,7 @@ export function useSearchProfiles(search: string, limit: number) {
   const [profiles, setProfiles] = useState<TProfile[]>([])
 
   useEffect(() => {
+    let active = true
     const fetchProfiles = async () => {
       if (!search) {
         setProfiles([])
@@ -20,11 +21,13 @@ export function useSearchProfiles(search: string, limit: number) {
       }
 
       setIsFetching(true)
+      setError(null)
       setProfiles([])
       try {
         const existingPubkeys = new Set<string>()
         const profiles: TProfile[] = []
-        const fetchedProfiles = await fayan.searchUsers(search, limit)
+        const fetchedProfiles = await searchToriProfiles(search, limit)
+        if (!active) return
         if (fetchedProfiles.length) {
           fetchedProfiles.forEach((profile) => {
             if (existingPubkeys.has(profile.pubkey)) {
@@ -36,13 +39,16 @@ export function useSearchProfiles(search: string, limit: number) {
           setProfiles([...profiles])
         }
       } catch (err) {
-        setError(err as Error)
+        if (active) setError(err as Error)
       } finally {
-        setIsFetching(false)
+        if (active) setIsFetching(false)
       }
     }
 
-    fetchProfiles()
+    void fetchProfiles()
+    return () => {
+      active = false
+    }
   }, [searchableRelayUrls, search, limit])
 
   return { isFetching, error, profiles }

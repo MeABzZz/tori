@@ -99,7 +99,7 @@ type TNostrContext = {
   getActivePrivkey: () => Uint8Array | null
   nsecLogin: (nsec: string, password?: string, needSetup?: boolean) => Promise<string>
   ncryptsecLogin: (ncryptsec: string) => Promise<string>
-  toriEmailLogin: (email: string, code: string) => Promise<string>
+  toriEmailLogin: (email: string, code: string, challenge?: string) => Promise<string>
   nip07Login: () => Promise<string>
   nip55Login: () => Promise<string>
   bunkerLogin: (bunker: string, pomegranateCentral?: string, needSetup?: boolean) => Promise<string>
@@ -197,7 +197,31 @@ export function NostrProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let disposed = false
+    const callbackUrl = new URL(window.location.href)
+    const googleResult = toriEmailEnabled && callbackUrl.searchParams.get('tori-google')
     const init = async () => {
+      if (googleResult === '1') {
+        const attempt = beginLogin()
+        try {
+          const found = await ToriEmailSigner.restore()
+          const pubkey = await found.getPublicKey()
+          if (disposed) return
+          callbackUrl.searchParams.delete('tori-google')
+          window.history.replaceState(window.history.state, '', callbackUrl)
+          return login(found, { pubkey, signerType: 'tori-email' }, attempt)
+        } catch (error) {
+          if (disposed) return
+          callbackUrl.searchParams.delete('tori-google')
+          window.history.replaceState(window.history.state, '', callbackUrl)
+          toast.error('Inloggen met Google is niet gelukt.')
+          throw error
+        }
+      }
+      if (googleResult === 'failed') {
+        callbackUrl.searchParams.delete('tori-google')
+        window.history.replaceState(window.history.state, '', callbackUrl)
+        toast.error('Inloggen met Google is niet gelukt.')
+      }
       if (hasNostrLoginHash()) {
         return await loginByNostrLoginHash()
       }
@@ -758,9 +782,9 @@ export function NostrProvider({ children }: { children: React.ReactNode }) {
     )
   }
 
-  const toriEmailLogin = async (email: string, code: string) => {
+  const toriEmailLogin = async (email: string, code: string, challenge?: string) => {
     const attempt = beginLogin()
-    const emailSigner = await ToriEmailSigner.verify(email, code)
+    const emailSigner = await ToriEmailSigner.verify(email, code, challenge)
     const pubkey = await emailSigner.getPublicKey()
     return login(emailSigner, { pubkey, signerType: 'tori-email' }, attempt)
   }

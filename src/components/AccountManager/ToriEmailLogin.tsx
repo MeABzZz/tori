@@ -2,12 +2,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useNostr } from '@/providers/NostrProvider'
 import { requestToriCode, ToriEmailError } from '@/providers/NostrProvider/tori-email.signer'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+
+import { loadToriTurnstile } from './tori-turnstile'
 
 export default function ToriEmailLogin({
   back,
+  siteKey,
   onSuccess
 }: {
+  siteKey?: string
   back: () => void
   onSuccess: () => void
 }) {
@@ -18,19 +22,48 @@ export default function ToriEmailLogin({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const pending = useRef(false)
+  const container = useRef<HTMLDivElement>(null)
+  const resetChallenge = useRef<() => void>(() => {})
+  const [challenge, setChallenge] = useState('')
+  const codeLength = siteKey ? 8 : 6
+  useEffect(() => {
+    if (!siteKey) return
+    let active = true
+    let cleanup: (() => void) | undefined
+    void loadToriTurnstile()
+      .then((widget) => {
+        if (!active || !container.current) return
+        const id = widget.render(container.current, {
+          sitekey: siteKey,
+          callback: setChallenge,
+          'expired-callback': () => setChallenge(''),
+          'error-callback': () => setChallenge('')
+        })
+        resetChallenge.current = () => widget.reset(id)
+        cleanup = () => widget.remove(id)
+      })
+      .catch(() => {
+        if (active) setError('De beveiligingscontrole kon niet laden. Probeer het opnieuw.')
+      })
+    return () => {
+      active = false
+      resetChallenge.current = () => {}
+      cleanup?.()
+    }
+  }, [siteKey])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (pending.current) return
+    if (pending.current || (siteKey && !challenge)) return
     pending.current = true
     setBusy(true)
     setError('')
     try {
       if (!codeSent) {
-        await requestToriCode(email)
+        await requestToriCode(email, challenge)
         setCodeSent(true)
       } else {
-        await toriEmailLogin(email, code)
+        await toriEmailLogin(email, code, challenge)
         onSuccess()
       }
     } catch (e) {
@@ -43,6 +76,10 @@ export default function ToriEmailLogin({
             : 'Inloggen lukt nu niet. Probeer het zo opnieuw.'
       )
     } finally {
+      if (siteKey) {
+        setChallenge('')
+        resetChallenge.current()
+      }
       pending.current = false
       setBusy(false)
     }
@@ -58,8 +95,10 @@ export default function ToriEmailLogin({
       </h2>
       <p className="text-muted-foreground text-sm">
         {codeSent
-          ? 'Is dit het adres van je uitnodiging? Dan ontvang je een code. Controleer ook je spam.'
-          : 'Gebruik het e-mailadres waarop je bent uitgenodigd. Je hebt geen wachtwoord nodig.'}
+          ? 'Controleer je inbox en spam voor je inlogcode.'
+          : siteKey
+            ? 'Gebruik je eigen e-mailadres. Geen uitnodiging of wachtwoord nodig.'
+            : 'Gebruik het e-mailadres waarop je bent uitgenodigd. Je hebt geen wachtwoord nodig.'}
       </p>
       <form className="space-y-4" onSubmit={submit} aria-busy={busy}>
         {codeSent ? (
@@ -73,8 +112,8 @@ export default function ToriEmailLogin({
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
-              pattern="[0-9]{6}"
+              maxLength={codeLength}
+              pattern={`[0-9]{${codeLength}}`}
               disabled={busy}
               autoFocus
               required
@@ -98,12 +137,17 @@ export default function ToriEmailLogin({
             />
           </div>
         )}
+        {siteKey && <div ref={container} />}
         {error && (
           <p role="alert" className="text-destructive text-sm">
             {error}
           </p>
         )}
-        <Button type="submit" className="w-full" disabled={busy || (codeSent && code.length !== 6)}>
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={busy || (codeSent && code.length !== codeLength) || (!!siteKey && !challenge)}
+        >
           {busy ? 'Even wachten…' : codeSent ? 'Inloggen' : 'Stuur mij een code'}
         </Button>
         {codeSent && (

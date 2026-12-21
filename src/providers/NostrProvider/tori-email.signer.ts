@@ -27,34 +27,44 @@ async function auth<T>(route: string, data: object): Promise<T> {
     throw new ToriEmailError('unavailable')
   }
 }
-export async function toriEmailAvailable(signal: AbortSignal): Promise<boolean> {
+export type ToriAuthStatus = { enabled: boolean; google?: boolean; siteKey?: string }
+
+export async function toriAuthStatus(signal: AbortSignal): Promise<ToriAuthStatus> {
   try {
     const response = await fetch('/api/tori-auth/status', {
       cache: 'no-store',
       credentials: 'same-origin',
       signal
     })
-    return response.ok && (await response.json()).enabled === true
+    if (!response.ok) return { enabled: false }
+    const result = await response.json()
+    return {
+      enabled: result.enabled === true,
+      google: result.google === true,
+      siteKey: typeof result.siteKey === 'string' ? result.siteKey : undefined
+    }
   } catch {
-    return false
+    return { enabled: false }
   }
 }
 
-export const requestToriCode = (email: string) => auth('start', { email })
+export const requestToriCode = (email: string, challenge?: string) =>
+  auth('start', { email, challenge })
 export const logoutToriEmail = (pubkey: string) => auth('logout', { pubkey })
 
 export class ToriEmailSigner implements ISigner {
   private constructor(private readonly pubkey: string) {}
 
-  static async verify(email: string, code: string) {
-    const { pubkey } = await auth<{ pubkey: string }>('verify', { email, code })
+  static async verify(email: string, code: string, challenge?: string) {
+    const { pubkey } = await auth<{ pubkey: string }>('verify', { email, code, challenge })
     if (!pubkeyPattern.test(pubkey)) throw new ToriEmailError('unavailable')
     return new ToriEmailSigner(pubkey)
   }
 
-  static async restore(expected: string) {
+  static async restore(expected?: string) {
     const { pubkey } = await auth<{ pubkey: string }>('session', { pubkey: expected })
-    if (pubkey !== expected) throw new ToriEmailError('session_expired')
+    if (!pubkeyPattern.test(pubkey) || (expected && pubkey !== expected))
+      throw new ToriEmailError('session_expired')
     return new ToriEmailSigner(pubkey)
   }
 

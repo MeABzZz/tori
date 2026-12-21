@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { createProfileDraftEvent } from '@/lib/draft-event'
 import { toriDisplayName } from '@/lib/tori-profile'
+import { markToriProfileCompleted } from '@/lib/tori-signup-funnel'
 import { useNostr } from '@/providers/NostrProvider'
 import { useId, useRef, useState, type FormEvent } from 'react'
 
@@ -46,6 +47,7 @@ export default function CompleteToriProfile() {
       )
       const published = await publish(draft, { beforeBroadcast: async () => {} })
       await updateProfileEvent(published)
+      markToriProfileCompleted(published)
     } catch {
       setError('Je profiel is nog niet opgeslagen. Probeer het opnieuw.')
     } finally {
