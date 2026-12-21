@@ -33,9 +33,9 @@ source. Download only from the matching successful run in this repository.
 Staging uses only isolated credentials and a fresh D1 database, with all
 migrations applied in order. Set `TORI_AUTH_ORIGIN` to the exact HTTPS preview
 origin and allowlist its `/api/tori-auth/oauth/callback` on the staging Supabase
-project. Use the staging Turnstile widget and existing verification template.
+project. Use the configured Turnstile site key and verify that Supabase Attack Protection is on. Supabase verifies OTP CAPTCHA tokens once; do not store the widget secret in Cloudflare.
 Enable the released flags only in staging: `TORI_AUTH_ENABLED=1`,
-`TORI_AUTH_OPEN_SIGNUP=1`, `TORI_GOOGLE_ENABLED=1`, and
+`TORI_PUBLIC_SIGNUP=1`, `TORI_GOOGLE_ENABLED=1`, and
 `TORI_FUNNEL_ENABLED=1`. Keep secret values out of GitHub source and logs.
 
 Before promoting any recovery build, independently check public signup by email

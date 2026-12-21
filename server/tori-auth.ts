@@ -15,10 +15,10 @@ export type Env = {
   TORI_AUTH_ORIGIN: string
   TORI_AUTH_ENABLED: string
   TORI_FUNNEL_ENABLED?: string
+  TORI_PUBLIC_SIGNUP?: string
   TORI_AUTH_OPEN_SIGNUP?: string
   TORI_GOOGLE_ENABLED?: string
   TORI_TURNSTILE_SITE_KEY?: string
-  TORI_TURNSTILE_SECRET?: string
   TORI_SUPABASE_URL: string
   TORI_SUPABASE_PUBLIC_KEY: string
   TORI_KEY_ENCRYPTION_KEY: string
@@ -184,30 +184,32 @@ async function supabase(
   })
 }
 function publicSignup(env: Env) {
-  return env.TORI_AUTH_OPEN_SIGNUP === '1'
+  return (env.TORI_PUBLIC_SIGNUP ?? env.TORI_AUTH_OPEN_SIGNUP) === '1'
 }
 function googleEnabled(env: Env) {
   return publicSignup(env) && env.TORI_GOOGLE_ENABLED === '1'
 }
 function assertChallengeConfigured(env: Env) {
-  if (publicSignup(env) && (!env.TORI_TURNSTILE_SITE_KEY || !env.TORI_TURNSTILE_SECRET))
-    throw new HttpError(503, 'unavailable')
+  if (publicSignup(env) && !env.TORI_TURNSTILE_SITE_KEY) throw new HttpError(503, 'unavailable')
 }
-async function checkChallenge(env: Env, input: Body, fetcher: typeof fetch) {
-  if (!publicSignup(env)) return
+function verifiedByProvider(env: Env, input: Body) {
+  if (!publicSignup(env)) return {}
   assertChallengeConfigured(env)
   if (typeof input.challenge !== 'string' || !input.challenge || input.challenge.length > 2048)
     throw new HttpError(400, 'challenge_required')
-  const response = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST',
-    redirect: 'error',
-    signal: AbortSignal.timeout(8000),
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ secret: env.TORI_TURNSTILE_SECRET, response: input.challenge })
-  })
-  if (!response.ok) throw new HttpError(503, 'unavailable')
-  const data = (await response.json()) as { success?: boolean; hostname?: string }
-  if (data.success !== true || data.hostname !== new URL(env.TORI_AUTH_ORIGIN).hostname)
+  // The Supabase project verifies the Turnstile token. It is single-use;
+  // do not separately consume it against Cloudflare Siteverify.
+  return { gotrue_meta_security: { captcha_token: input.challenge } }
+}
+async function checkProviderResponse(result: Response, enforceCaptcha: boolean) {
+  if (result.status >= 500) throw new HttpError(503, 'unavailable')
+  if (!enforceCaptcha || result.ok) return
+  if (result.status === 429) throw new HttpError(429, 'rate_limited')
+  const detail = (await result
+    .clone()
+    .json()
+    .catch(() => null)) as { code?: string; error_code?: string } | null
+  if (detail?.code === 'captcha_failed' || detail?.error_code === 'captcha_failed')
     throw new HttpError(400, 'challenge_required')
 }
 function redirect(location: string, cookies: string[]) {
@@ -433,12 +435,18 @@ export async function handler(req: Request, env: Env, fetcher: typeof fetch = fe
     if (route === 'start') {
       const email = emailFrom(input)
       await limit(env, 'start-ip:' + ip, 20, 3600)
-      await checkChallenge(env, input, fetcher)
-      await limit(env, 'start-email:' + email, 5, 3600)
-      if (!publicSignup(env) && !(await isInvited(env, email))) return json({ ok: true })
-      const result = await supabase(env, 'otp', { email, create_user: publicSignup(env) }, fetcher)
-      if (publicSignup(env) && result.status === 429) throw new HttpError(429, 'rate_limited')
-      if (result.status >= 500) throw new HttpError(503, 'unavailable')
+      const challenge = verifiedByProvider(env, input)
+      if (!publicSignup(env)) {
+        await limit(env, 'start-email:' + email, 5, 3600)
+        if (!(await isInvited(env, email))) return json({ ok: true })
+      }
+      const result = await supabase(
+        env,
+        'otp',
+        { email, create_user: publicSignup(env), ...challenge },
+        fetcher
+      )
+      await checkProviderResponse(result, publicSignup(env))
       return json({ ok: true })
     }
     if (route === 'verify') {
@@ -447,13 +455,18 @@ export async function handler(req: Request, env: Env, fetcher: typeof fetch = fe
       if (!(publicSignup(env) ? /^\d{8}$/ : /^\d{6}$/).test(token))
         throw new HttpError(400, 'invalid_input')
       await limit(env, 'verify-ip:' + ip, 40, 3600)
-      await checkChallenge(env, input, fetcher)
-      await limit(env, 'verify-email:' + email, 10, 900)
-      if (!publicSignup(env) && !(await isInvited(env, email)))
-        throw new HttpError(401, 'invalid_code')
-      const result = await supabase(env, 'verify', { email, token, type: 'email' }, fetcher)
-      if (publicSignup(env) && result.status === 429) throw new HttpError(429, 'rate_limited')
-      if (result.status >= 500) throw new HttpError(503, 'unavailable')
+      const challenge = verifiedByProvider(env, input)
+      if (!publicSignup(env)) {
+        await limit(env, 'verify-email:' + email, 10, 900)
+        if (!(await isInvited(env, email))) throw new HttpError(401, 'invalid_code')
+      }
+      const result = await supabase(
+        env,
+        'verify',
+        { email, token, type: 'email', ...challenge },
+        fetcher
+      )
+      await checkProviderResponse(result, publicSignup(env))
       if (!result.ok) throw new HttpError(401, 'invalid_code')
       const verified = (await result.json()) as {
         user?: { id?: string; email?: string; email_confirmed_at?: string }

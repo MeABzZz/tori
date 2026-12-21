@@ -234,10 +234,9 @@ describe('Tori signup funnel', () => {
 
 describe('Recovered public signup paths', () => {
   const publicEnv = {
-    TORI_AUTH_OPEN_SIGNUP: '1',
+    TORI_PUBLIC_SIGNUP: '1',
     TORI_GOOGLE_ENABLED: '1',
-    TORI_TURNSTILE_SITE_KEY: 'public-test-sitekey',
-    TORI_TURNSTILE_SECRET: 'test-only'
+    TORI_TURNSTILE_SITE_KEY: 'public-test-sitekey'
   }
 
   it('protects public email signup with Turnstile and verifies eight-digit codes', async () => {
@@ -246,10 +245,9 @@ describe('Recovered public signup paths', () => {
     const provider = vi.fn<typeof fetch>(async (url, init) => {
       const path = new URL(String(url)).pathname
       const input = JSON.parse(String(init?.body))
-      if (path === '/turnstile/v0/siteverify') {
-        expect(input.secret).toBe(publicEnv.TORI_TURNSTILE_SECRET)
-        return Response.json({ success: input.response !== 'no', hostname: 'tori-staging.example' })
-      }
+      const captcha = input.gotrue_meta_security?.captcha_token
+      if (captcha === 'no') return Response.json({ error_code: 'captcha_failed' }, { status: 400 })
+      expect(captcha).toBe(path.endsWith('/otp') ? 'otp-challenge' : 'verify-challenge')
       expect(input.email).toBe('new@example.com')
       if (path === '/auth/v1/otp') {
         expect(input.create_user).toBe(true)
@@ -286,11 +284,7 @@ describe('Recovered public signup paths', () => {
   it('does not tell people a code was sent or invalid when the public provider throttled', async () => {
     const { env } = fixture()
     Object.assign(env, publicEnv)
-    const provider = vi.fn<typeof fetch>(async (url) => {
-      if (new URL(String(url)).pathname === '/turnstile/v0/siteverify')
-        return Response.json({ success: true, hostname: 'tori-staging.example' })
-      return new Response('{}', { status: 429 })
-    })
+    const provider = vi.fn<typeof fetch>(async () => new Response('{}', { status: 429 }))
     for (const route of ['start', 'verify']) {
       const response = await handler(
         new Request(origin + '/api/tori-auth/' + route, {

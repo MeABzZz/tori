@@ -22,7 +22,7 @@ signup tests; do not test with a production identity or a real user's OTP.
    directory, and verify it: `node scripts/tori-release-source.mjs verify DIST SHA`.
    Do not edit the archive or use a manually compiled substitute.
 3. Deploy the verified artifact to a separate preview environment, with
-   preview-only D1/Supabase/Turnstile configuration. Apply numbered migrations
+   preview D1 and a test identity. Verify Supabase CAPTCHA settings and the exact callback allowlist before enabling public signup. Apply numbered migrations
    to a fresh staging database only; inspect the existing ledger and schema
    before planning any production migration. Never rerun 0001 against
    production by assuming Cloudflare migrations were tracked.
