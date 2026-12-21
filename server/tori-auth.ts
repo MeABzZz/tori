@@ -173,17 +173,25 @@ async function supabase(
 ) {
   const endpoint = new URL('/auth/v1/' + route, env.TORI_SUPABASE_URL)
   if (endpoint.protocol !== 'https:') throw new Error('Invalid auth provider configuration')
-  return fetcher(endpoint.toString(), {
-    method: 'POST',
-    redirect: 'error',
-    signal: AbortSignal.timeout(8000),
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: env.TORI_SUPABASE_PUBLIC_KEY
-    },
-    body: JSON.stringify(data)
-  })
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 8_000)
+  try {
+    return await fetcher(endpoint.toString(), {
+      method: 'POST',
+      // Never forward the auth API key or code to a redirected origin.
+      redirect: 'manual',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: env.TORI_SUPABASE_PUBLIC_KEY
+      },
+      body: JSON.stringify(data)
+    })
+  } finally {
+    clearTimeout(timeout)
+  }
 }
+
 function publicSignup(env: Env) {
   return (env.TORI_PUBLIC_SIGNUP ?? env.TORI_AUTH_OPEN_SIGNUP) === '1'
 }
@@ -283,6 +291,7 @@ async function finishGoogle(req: Request, env: Env, fetcher: typeof fetch) {
       },
       fetcher
     )
+    if (result.status >= 300 && result.status < 400) return googleFailure(env, 'provider-redirect')
     if (!result.ok) return googleFailure(env, 'provider-rejected')
     checkpoint = 'callback-identity'
     const { user } = (await result.json()) as {
@@ -295,8 +304,18 @@ async function finishGoogle(req: Request, env: Env, fetcher: typeof fetch) {
     checkpoint = 'callback-response'
     // Keep the callback marker understood by the live and cached PWA shell.
     return redirect('/?tori-auth=ready', [cleared, cookie])
-  } catch {
-    return googleFailure(env, checkpoint)
+  } catch (error) {
+    const type =
+      checkpoint === 'callback-exchange' && error instanceof Error
+        ? error.name === 'AbortError'
+          ? '-timeout'
+          : /illegal invocation|not a function/i.test(error.message)
+            ? '-runtime'
+            : /fetch|network|connect|tls/i.test(error.message)
+              ? '-network'
+              : '-runtime'
+        : ''
+    return googleFailure(env, checkpoint + type)
   }
 }
 async function readIdentity(env: Env, id: string) {
