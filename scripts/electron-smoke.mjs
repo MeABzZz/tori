@@ -124,8 +124,8 @@ if (!process.argv.includes('--verify-only')) {
     assert.equal(await application.evaluate(({ app }) => app.getVersion()), version)
     assert.equal(await page.evaluate(() => typeof window.electron.relay.subscribe), 'function')
     stage = 'Settings navigation'
-    await page.getByTitle('Settings', { exact: true }).click()
-    await page.getByText('Preferences', { exact: true }).waitFor({ state: 'visible' })
+    await page.getByTitle(/^(Settings|Instellingen)$/).click()
+    await page.getByText(/^(Preferences|Voorkeuren)$/).waitFor({ state: 'visible' })
     assert.deepEqual(failures, [], 'Renderer startup errors')
     await page.screenshot({ path: path.join(output, 'settings.png') })
     writeFileSync(
