@@ -173,7 +173,7 @@ async function supabase(
 ) {
   const endpoint = new URL('/auth/v1/' + route, env.TORI_SUPABASE_URL)
   if (endpoint.protocol !== 'https:') throw new Error('Invalid auth provider configuration')
-  return fetcher(endpoint, {
+  return fetcher(endpoint.toString(), {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.timeout(8000),
@@ -257,6 +257,7 @@ async function continueGoogle(req: Request, env: Env) {
   return redirect(go.toString(), [])
 }
 async function finishGoogle(req: Request, env: Env, fetcher: typeof fetch) {
+  let checkpoint = 'callback-context'
   const cleared = pkceCookie('', 0)
   try {
     const url = new URL(req.url)
@@ -265,12 +266,14 @@ async function finishGoogle(req: Request, env: Env, fetcher: typeof fetch) {
     if (req.method !== 'GET' || !code || code.length > 250)
       return googleFailure(env, 'missing-code')
     if (!verifier) return googleFailure(env, 'missing-proof')
+    checkpoint = 'callback-rate'
     await limit(
       env,
       'google-callback:' + (req.headers.get('CF-Connecting-IP') || 'unknown'),
       40,
       900
     )
+    checkpoint = 'callback-exchange'
     const result = await supabase(
       env,
       'token?grant_type=pkce',
@@ -281,16 +284,19 @@ async function finishGoogle(req: Request, env: Env, fetcher: typeof fetch) {
       fetcher
     )
     if (!result.ok) return googleFailure(env, 'provider-rejected')
+    checkpoint = 'callback-identity'
     const { user } = (await result.json()) as {
       user?: { id?: string; email?: string; email_confirmed_at?: string }
     }
     if (!user?.id || !user.email || !user.email_confirmed_at)
       return googleFailure(env, 'identity-unverified')
+    checkpoint = 'callback-session'
     const { cookie } = await establishSession(req, env, user.id)
+    checkpoint = 'callback-response'
     // Keep the callback marker understood by the live and cached PWA shell.
     return redirect('/?tori-auth=ready', [cleared, cookie])
   } catch {
-    return googleFailure(env, 'backend-failed')
+    return googleFailure(env, checkpoint)
   }
 }
 async function readIdentity(env: Env, id: string) {
@@ -374,7 +380,11 @@ function checkedDraft(value: unknown): EventTemplate {
   }
 }
 
-export async function handler(req: Request, env: Env, fetcher: typeof fetch = fetch) {
+export async function handler(
+  req: Request,
+  env: Env,
+  fetcher: typeof fetch = globalThis.fetch.bind(globalThis)
+) {
   try {
     const url = new URL(req.url)
     if (env.TORI_AUTH_ENABLED !== '1' || !env.TORI_DB || url.origin !== env.TORI_AUTH_ORIGIN)
