@@ -27,6 +27,7 @@ export type Env = {
 const cookie = '__Host-tori_session'
 const oauthCookie = '__Host-tori_oauth_pkce'
 const callbackPath = '/api/tori-auth/oauth/callback'
+const continuePath = '/api/tori-auth/oauth/continue'
 const maxAge = 7 * 86400
 const encoder = new TextEncoder()
 const supportedKinds = new Set([0, 1, 3, 5, 6, 7, 16, 1111, 1984, 10002])
@@ -229,6 +230,20 @@ async function startGoogle(req: Request, env: Env) {
     throw new HttpError(403, 'not_allowed')
   await limit(env, 'google-start:' + (req.headers.get('CF-Connecting-IP') || 'unknown'), 20, 900)
   const verifier = hex(crypto.getRandomValues(new Uint8Array(32)))
+  // Confirm the first-party cookie survives the same-origin handoff before
+  // asking Google to authenticate. A missing verifier must always fail closed.
+  return redirect(continuePath, [pkceCookie(verifier, 300)])
+}
+function googleFailure(env: Env, type: string) {
+  const marker =
+    env.TORI_AUTH_ORIGIN === 'https://tori-auth-stage.tori-suriname-preview.pages.dev'
+      ? '&tori-test=' + encodeURIComponent(type)
+      : ''
+  return redirect('/?tori-auth=failed' + marker, [pkceCookie('', 0)])
+}
+async function continueGoogle(req: Request, env: Env) {
+  const verifier = cookieValue(req, oauthCookie)
+  if (req.method !== 'GET' || !verifier) return googleFailure(env, 'handoff-missing')
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(verifier)))
   const challenge = b64(hash).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   const go = new URL('/auth/v1/authorize', env.TORI_SUPABASE_URL)
@@ -239,7 +254,7 @@ async function startGoogle(req: Request, env: Env) {
     code_challenge: challenge,
     code_challenge_method: 's256'
   }).toString()
-  return redirect(go.toString(), [pkceCookie(verifier, 300)])
+  return redirect(go.toString(), [])
 }
 async function finishGoogle(req: Request, env: Env, fetcher: typeof fetch) {
   const cleared = pkceCookie('', 0)
@@ -247,8 +262,9 @@ async function finishGoogle(req: Request, env: Env, fetcher: typeof fetch) {
     const url = new URL(req.url)
     const verifier = cookieValue(req, oauthCookie)
     const code = url.searchParams.get('code')
-    if (req.method !== 'GET' || !verifier || !code || code.length > 250)
-      throw new HttpError(401, 'invalid_code')
+    if (req.method !== 'GET' || !code || code.length > 250)
+      return googleFailure(env, 'missing-code')
+    if (!verifier) return googleFailure(env, 'missing-proof')
     await limit(
       env,
       'google-callback:' + (req.headers.get('CF-Connecting-IP') || 'unknown'),
@@ -264,17 +280,17 @@ async function finishGoogle(req: Request, env: Env, fetcher: typeof fetch) {
       },
       fetcher
     )
-    if (!result.ok) throw new HttpError(401, 'invalid_code')
+    if (!result.ok) return googleFailure(env, 'provider-rejected')
     const { user } = (await result.json()) as {
       user?: { id?: string; email?: string; email_confirmed_at?: string }
     }
     if (!user?.id || !user.email || !user.email_confirmed_at)
-      throw new HttpError(401, 'invalid_code')
+      return googleFailure(env, 'identity-unverified')
     const { cookie } = await establishSession(req, env, user.id)
     // Keep the callback marker understood by the live and cached PWA shell.
     return redirect('/?tori-auth=ready', [cleared, cookie])
   } catch {
-    return redirect('/?tori-auth=failed', [cleared])
+    return googleFailure(env, 'backend-failed')
   }
 }
 async function readIdentity(env: Env, id: string) {
@@ -364,12 +380,12 @@ export async function handler(req: Request, env: Env, fetcher: typeof fetch = fe
     if (env.TORI_AUTH_ENABLED !== '1' || !env.TORI_DB || url.origin !== env.TORI_AUTH_ORIGIN)
       return json({ error: 'unavailable' }, 503)
     const route = url.pathname.replace(/^\/api\/tori-auth\//, '')
-    if (route === 'oauth/start' || route === 'oauth/callback') {
+    if (route === 'oauth/start' || route === 'oauth/continue' || route === 'oauth/callback') {
       if (!googleEnabled(env)) throw new HttpError(404, 'not_found')
       assertChallengeConfigured(env)
-      return route === 'oauth/start'
-        ? await startGoogle(req, env)
-        : await finishGoogle(req, env, fetcher)
+      if (route === 'oauth/start') return await startGoogle(req, env)
+      if (route === 'oauth/continue') return await continueGoogle(req, env)
+      return await finishGoogle(req, env, fetcher)
     }
     if (req.method === 'GET' && route === 'directory') {
       const after = url.searchParams.get('after') ?? ''

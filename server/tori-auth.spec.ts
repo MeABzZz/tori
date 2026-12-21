@@ -328,14 +328,18 @@ describe('Recovered public signup paths', () => {
     expect((await handler(request('start'), env)).status).toBe(403)
     const started = await start(origin)
     expect(started.status).toBe(303)
-    const toProvider = new URL(started.headers.get('Location')!)
+    expect(started.headers.get('Location')).toBe('/api/tori-auth/oauth/continue')
+    const cookies = started.headers.getSetCookie()
+    const pkce = cookies.find((line) => /[a-f0-9]{64}/.test(line))!.split(';')[0]
+    const withoutCookie = await handler(request('continue'), env)
+    expect(withoutCookie.headers.get('Location')).toBe('/?tori-auth=failed')
+    const onward = await handler(request('continue', { headers: { Cookie: pkce } }), env)
+    const toProvider = new URL(onward.headers.get('Location')!)
     expect(toProvider.origin).toBe('https://auth.example')
     expect(toProvider.searchParams.get('provider')).toBe('google')
     expect(toProvider.searchParams.get('redirect_to')).toBe(
       origin + '/api/tori-auth/oauth/callback'
     )
-    const cookies = started.headers.getSetCookie()
-    const pkce = cookies.find((line) => /[a-f0-9]{64}/.test(line))!.split(';')[0]
     const verifier = pkce.split('=')[1]
     expect(toProvider.searchParams.get('code_challenge')).toBe(
       createHash('sha256').update(verifier).digest('base64url')
