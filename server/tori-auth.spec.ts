@@ -146,6 +146,41 @@ describe('Tori Pages email authentication', () => {
     expect((await post('session', aId, aCookie)).status).toBe(401)
   })
 
+  it('signs only short-lived, one-file media upload grants for the authenticated account', async () => {
+    const { post } = fixture()
+    const login = await post('verify', { email: 'a@example.com', code: '123456' })
+    const { pubkey } = await login.json()
+    const cookie = login.headers.get('set-cookie')!.split(';')[0]
+    const now = Math.floor(Date.now() / 1000)
+    const upload = {
+      kind: 24242,
+      created_at: now,
+      content: 'Uploading media file',
+      tags: [
+        ['t', 'upload'],
+        ['expiration', String(now + 3600)],
+        ['x', 'a'.repeat(64)]
+      ]
+    }
+    const request = (event: typeof upload) => post('sign', { pubkey, event }, cookie)
+    const signed = await request(upload)
+    expect(signed.status).toBe(200)
+    const { event } = await signed.json()
+    expect(event).toMatchObject({ ...upload, pubkey })
+    expect(verifyEvent(event)).toBe(true)
+    for (const tags of [
+      [['t', 'delete'], ...upload.tags.slice(1)],
+      [['t', 'list'], ...upload.tags.slice(1)],
+      [upload.tags[0], ['expiration', String(now - 10)], upload.tags[2]],
+      [upload.tags[0], ['expiration', String(now + 86400)], upload.tags[2]],
+      upload.tags.slice(0, 2),
+      [...upload.tags, ['x', 'b'.repeat(64)]]
+    ]) {
+      expect((await request({ ...upload, tags })).status).toBe(400)
+    }
+    expect((await post('sign', { pubkey, event: upload })).status).toBe(401)
+  })
+
   it('does not contact email provider past the rate limit or when signups are disabled', async () => {
     const { post, auth, env } = fixture()
     for (let i = 0; i < 5; i++)

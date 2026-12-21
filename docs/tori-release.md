@@ -27,8 +27,10 @@ signup tests; do not test with a production identity or a real user's OTP.
    before planning any production migration. Never rerun 0001 against
    production by assuming Cloudflare migrations were tracked.
 4. Verify email and Google signup and return sign-in, profile completion once,
-   roster-scoped search, concurrent follow/unfollow, notifications, feed/news
-   cards, install and reload on iPhone Safari, and rollback. Use the exact
+   roster-scoped search, concurrent follow/unfollow, notifications, public profile
+   photo upload, feed/news cards, install and reload on iPhone Safari, and rollback.
+   Check that the legacy `/api/tori-update/` refresh page and its script return
+   the expected content, not the app shell or a redirect loop. Use the exact
    reviewed archive for all evidence.
 5. Only after parity is demonstrated: use the protected production release
    flow, record commit, preview, deployment and rollback IDs, and smoke test

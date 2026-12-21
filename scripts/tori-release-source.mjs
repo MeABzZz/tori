@@ -7,7 +7,13 @@ import { resolve, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const provenance = 'tori-release.json'
-const required = ['index.html', '_worker.js', '_routes.json']
+const required = [
+  'index.html',
+  '_worker.js',
+  '_routes.json',
+  'api/tori-update/index.html',
+  'api/tori-update/update.js'
+]
 const sensitive =
   /^(?:\.env(?:\.|$)|\.dev\.vars(?:\.|$)|\.git$|\.wrangler$)|\.(?:pem|key|p12|pfx|jks|keystore)$/i
 const sha = /^[0-9a-f]{40}$/

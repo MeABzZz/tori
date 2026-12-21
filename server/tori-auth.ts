@@ -30,7 +30,8 @@ const callbackPath = '/api/tori-auth/oauth/callback'
 const continuePath = '/api/tori-auth/oauth/continue'
 const maxAge = 7 * 86400
 const encoder = new TextEncoder()
-const supportedKinds = new Set([0, 1, 3, 5, 6, 7, 16, 1111, 1984, 10002])
+const supportedKinds = new Set([0, 1, 3, 5, 6, 7, 16, 1111, 1984, 10002, 10063, 24242])
+const blossomUploadKind = 24242
 const keyPattern = /^[a-f0-9]{64}$/
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 type Identity = { auth_id: string; pubkey: string; sealed_key: string; disabled: number }
@@ -369,6 +370,22 @@ async function readSession(env: Env, req: Request) {
   if (!identity) throw new HttpError(401, 'session_expired')
   return identity
 }
+// Blossom upload grants are never arbitrary signing requests. Match the upload
+// SDK's one-file, time-limited grant without enabling delete/list/download.
+function isBlossomUpload(draft: EventTemplate, now: number) {
+  const { tags, created_at } = draft
+  if (tags.length !== 3 || tags.some((tag) => tag.length !== 2)) return false
+  const values = new Map(tags.map(([name, value]) => [name, value]))
+  const expires = values.get('expiration') ?? ''
+  return (
+    values.get('t') === 'upload' &&
+    keyPattern.test(values.get('x') ?? '') &&
+    /^\d{1,12}$/.test(expires) &&
+    Number(expires) > now &&
+    Number(expires) <= created_at + 3600 &&
+    created_at >= now - 300
+  )
+}
 function checkedDraft(value: unknown): EventTemplate {
   const draft = value as EventTemplate | null
   const now = Math.floor(Date.now() / 1000)
@@ -388,7 +405,8 @@ function checkedDraft(value: unknown): EventTemplate {
         tag.length > 0 &&
         tag.length <= 12 &&
         tag.every((part) => typeof part === 'string' && part.length <= 4096)
-    )
+    ) ||
+    (draft.kind === blossomUploadKind && !isBlossomUpload(draft, now))
   )
     throw new HttpError(400, 'unsupported_event')
   return {
