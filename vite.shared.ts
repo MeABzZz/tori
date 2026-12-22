@@ -39,6 +39,8 @@ export const createSharedConfig = (mode: string, base: string, native = false): 
       ),
       'import.meta.env.VITE_COMMUNITY_RELAYS': (env.VITE_COMMUNITY_RELAYS ?? '')
         .split(',')
+        .map((url) => url.trim())
+        .filter(Boolean)
         .map((url) => normalizeUrl(url))
         .filter(Boolean)
     },

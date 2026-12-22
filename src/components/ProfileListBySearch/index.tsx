@@ -1,5 +1,5 @@
 import { useInfiniteScroll } from '@/hooks'
-import fayan from '@/services/fayan.service'
+import { searchToriProfiles } from '@/services/tori-directory.service'
 import { useCallback, useEffect, useState } from 'react'
 import UserItem, { UserItemSkeleton } from '../UserItem'
 
@@ -14,7 +14,7 @@ export function ProfileListBySearch({ search }: { search: string }) {
   }, [search])
 
   const handleLoadMore = useCallback(async () => {
-    const profiles = await fayan.searchUsers(search, LIMIT, pubkeys.length)
+    const profiles = await searchToriProfiles(search, LIMIT, pubkeys.length).catch(() => [])
     if (profiles.length === 0) {
       return false
     }

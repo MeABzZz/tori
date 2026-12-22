@@ -13,6 +13,7 @@ import hu from './locales/hu'
 import it from './locales/it'
 import ja from './locales/ja'
 import ko from './locales/ko'
+import nl from './locales/nl'
 import pl from './locales/pl'
 import pt_BR from './locales/pt-BR'
 import pt_PT from './locales/pt-PT'
@@ -34,6 +35,7 @@ const languages = {
   it: { resource: it, name: 'Italiano' },
   ja: { resource: ja, name: '日本語' },
   ko: { resource: ko, name: '한국어' },
+  nl: { resource: nl, name: 'Nederlands' },
   pl: { resource: pl, name: 'Polski' },
   'pt-BR': { resource: pt_BR, name: 'Português (Brasil)' },
   'pt-PT': { resource: pt_PT, name: 'Português (Portugal)' },
@@ -74,19 +76,20 @@ export const i18nReady = i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    fallbackLng: 'en',
+    fallbackLng: ['nl', 'en'],
     resources,
     interpolation: {
       escapeValue: false // react already safes from xss
     },
     detection: {
+      order: ['localStorage'],
       convertDetectedLanguage: (lng) => {
         console.log('Detected language:', lng)
         if (lng.startsWith('zh')) {
           return ['zh', 'zh-CN', 'zh-SG'].includes(lng) ? 'zh' : 'zh-TW'
         }
         const supported = supportedLanguages.find((supported) => lng.startsWith(supported))
-        return supported || 'en'
+        return supported || 'nl'
       }
     }
   })

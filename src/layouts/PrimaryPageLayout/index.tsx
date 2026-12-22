@@ -1,3 +1,4 @@
+import Logo from '@/assets/Logo'
 import { usePageScrollRestoration } from '@/hooks/usePageScrollRestoration'
 import MobileMeDrawerButton from '@/components/MobileMeDrawerButton'
 import ScrollToTopButton from '@/components/ScrollToTopButton'
@@ -114,6 +115,13 @@ const PrimaryPageLayout = forwardRef(
       resetKey: pubkey
     })
 
+    const brandTitle = title ? (
+      <div className="tori-tab-heading flex min-w-0 items-center gap-2.5 text-base font-semibold sm:text-lg">
+        <Logo className="w-12 shrink-0" />
+        <span className="border-border truncate border-s ps-2.5">{title}</span>
+      </div>
+    ) : null
+
     const resolvedTitlebar = isSmallScreen ? (
       mobileTitlebar ? (
         <PrimaryPageTitlebar hideBottomBorder={hideTitlebarBottomBorder}>
@@ -122,7 +130,7 @@ const PrimaryPageLayout = forwardRef(
       ) : (
         <ThreeSectionTitlebar
           left={<MobileMeDrawerButton />}
-          center={title}
+          center={brandTitle}
           right={controls}
           sideWidth={sideWidth}
           hideBottomBorder={hideTitlebarBottomBorder}
@@ -132,10 +140,7 @@ const PrimaryPageLayout = forwardRef(
       <PrimaryPageTitlebar hideBottomBorder={hideTitlebarBottomBorder}>
         {titlebar ?? (
           <div className="flex h-full items-center justify-between gap-1">
-            <div className="flex min-w-0 items-center gap-2 ps-3">
-              {icon}
-              <div className="truncate text-lg font-semibold">{title}</div>
-            </div>
+            <div className="flex min-w-0 items-center gap-2 ps-3">{brandTitle ?? icon}</div>
             <div className="flex shrink-0 items-center gap-1">{controls}</div>
           </div>
         )}
@@ -186,7 +191,7 @@ function PrimaryPageTitlebar({
   hideBottomBorder?: boolean
 }) {
   return (
-    <Titlebar className="p-1" hideBottomBorder={hideBottomBorder}>
+    <Titlebar className="px-2 py-1" hideBottomBorder={hideBottomBorder}>
       {children}
     </Titlebar>
   )

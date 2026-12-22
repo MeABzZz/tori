@@ -1,3 +1,4 @@
+import ToriFollowAlerts from '@/components/ToriFollowAlerts'
 import NotificationList from '@/components/NotificationList'
 import { Button } from '@/components/ui/button'
 import PrimaryPageLayout from '@/layouts/PrimaryPageLayout'
@@ -20,6 +21,7 @@ const NotificationListPage = forwardRef<TPageRef>((_, ref) => {
       controls={<HideUnrelatedNotificationsToggle />}
       displayScrollToTopButton
     >
+      <ToriFollowAlerts />
       <NotificationList />
     </PrimaryPageLayout>
   )

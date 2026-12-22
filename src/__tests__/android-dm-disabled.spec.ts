@@ -18,7 +18,7 @@ beforeEach(() => {
   localStorage.clear()
 })
 
-describe('Android DM restriction', () => {
+describe('Tori public-posts pilot DM restriction', () => {
   it.each([null, 'true', 'false'])('stays off with saved preference %s', async (saved) => {
     if (saved !== null) localStorage.setItem('enableDm', saved)
     const { default: storage } = await import('@/services/local-storage.service')
@@ -36,24 +36,24 @@ describe('Android DM restriction', () => {
     expect(client.fetchDmRelays).not.toHaveBeenCalled()
   })
 
-  it('defaults to disabled and preserves toggles on other platforms', async () => {
+  it('cannot be enabled on other platforms', async () => {
     platform.android = false
     const { default: storage } = await import('@/services/local-storage.service')
     expect(storage.getEnableDm()).toBe(false)
     storage.setEnableDm(false)
     expect(storage.getEnableDm()).toBe(false)
     storage.setEnableDm(true)
-    expect(storage.getEnableDm()).toBe(true)
-    expect(localStorage.getItem('enableDm')).toBe('true')
+    expect(storage.getEnableDm()).toBe(false)
+    expect(localStorage.getItem('enableDm')).toBe('false')
   })
 
   it.each(['true', 'false'])(
-    'restores the saved preference %s on other platforms',
+    'ignores the saved preference %s on other platforms',
     async (saved) => {
       platform.android = false
       localStorage.setItem('enableDm', saved)
       const { default: storage } = await import('@/services/local-storage.service')
-      expect(storage.getEnableDm()).toBe(saved === 'true')
+      expect(storage.getEnableDm()).toBe(false)
     }
   )
 })

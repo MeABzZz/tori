@@ -1,0 +1,465 @@
+diff --git a/docs/tori-signup-funnel.md b/docs/tori-signup-funnel.md
+new file mode 100644
+index 0000000..cb75818
+--- /dev/null
++++ b/docs/tori-signup-funnel.md
+@@ -0,0 +1,47 @@
++# Signup funnel
++
++- Visit: first rendering of the signed-out Tori home in the browser tab session.
++- Signup start: first time a visitor chooses the Tori email or Google method in
++  the tab session. This also includes returning people who use a signed-out
++  browser, so the two anonymous counts are not precise unique visitors or a
++  linked cohort.
++- Completed profile: only after the first-name onboarding form succeeds. The
++  existing authentication session and signed public profile metadata are
++  checked transiently. One boolean on the existing account ensures at most
++  one count. Email/provider login and signing alone never count as success.
++
++The metrics table contains only Suriname-local day, step and aggregate count.
++It does not contain IPs, names, email addresses, referrers, Nostr public keys,
++provider IDs, or per-visitor IDs. Two browser markers store only the constant
++string "1" for the tab. GPC and DNT are respected. A blocked request or
++unavailable database does not block account creation.
++
++## Deploy and read
++
++1. Rebase only these changes onto the exact production source and verify the
++   active D1 binding/schema. Do not deploy the old invite-only branch. Reuse the
++   live OAuth form and call markToriSignupStep('signup_start') from its submit
++   handler without changing auth navigation or Turnstile. This baseline predates
++   the newer Google form.
++2. Apply the migration to staging. Deploy the updated Pages auth worker and
++   app together, enable TORI_FUNNEL_ENABLED=1 only in the intended environment,
++   and verify the visitor step, email and Google starts, profile completion once
++   across devices, existing sign-in, and the off switch. Configure a Cloudflare
++   rate-limit rule against repeated anonymous POSTs to the signup-funnel route
++   before production enablement; do not write per-IP analytics data into D1.
++   Confirm request-body logging is disabled for auth endpoints including profile
++   completion.
++3. Read in the private D1 console, not by making an API public:
++
++       SELECT day,
++         sum(CASE WHEN step='visit' THEN total ELSE 0 END) AS visits,
++         sum(CASE WHEN step='signup_start' THEN total ELSE 0 END) AS starts,
++         sum(CASE WHEN step='profile_complete' THEN total ELSE 0 END) AS completed
++       FROM tori_signup_funnel
++       WHERE day >= date('now', '-3 hours', '-14 days')
++       GROUP BY day
++       ORDER BY day DESC;
++
++Counters are operational estimates, not advertising attribution. Consent controls,
++bots, repeat tabs and offline requests can affect them. Completions are not matched
++to individual visits or sources.
+diff --git a/migrations/0002_tori_signup_funnel.sql b/migrations/0002_tori_signup_funnel.sql
+new file mode 100644
+index 0000000..6b33e37
+--- /dev/null
++++ b/migrations/0002_tori_signup_funnel.sql
+@@ -0,0 +1,23 @@
++-- Aggregate-only metrics. The existing identity row keeps only a boolean so that
++-- the same account cannot be counted twice on another device.
++CREATE TABLE tori_signup_funnel (
++  day TEXT NOT NULL,
++  step TEXT NOT NULL CHECK (step IN ('visit', 'signup_start', 'profile_complete')),
++  total INTEGER NOT NULL CHECK (total > 0),
++  PRIMARY KEY (day, step)
++) WITHOUT ROWID;
++
++ALTER TABLE tori_identities
++  ADD COLUMN funnel_profile_counted INTEGER NOT NULL DEFAULT 0
++  CHECK (funnel_profile_counted IN (0, 1));
++
++-- One conditional UPDATE applies the idempotency flag and aggregate increment
++-- atomically, with no new identity-keyed analytics table.
++CREATE TRIGGER tori_funnel_count_completed_profile
++AFTER UPDATE OF funnel_profile_counted ON tori_identities
++WHEN OLD.funnel_profile_counted = 0 AND NEW.funnel_profile_counted = 1
++BEGIN
++  INSERT INTO tori_signup_funnel(day, step, total)
++    VALUES (date('now', '-3 hours'), 'profile_complete', 1)
++    ON CONFLICT(day, step) DO UPDATE SET total = total + 1;
++END;
+diff --git a/server/tori-auth.spec.ts b/server/tori-auth.spec.ts
+index 7b6627f..e725606 100644
+--- a/server/tori-auth.spec.ts
++++ b/server/tori-auth.spec.ts
+@@ -151,3 +151,77 @@ describe('Tori Pages email authentication', () => {
+     expect(auth).toHaveBeenCalledTimes(5)
+   })
+ })
++
++describe('Tori signup funnel', () => {
++  function funnelFixture() {
++    const f = fixture()
++    f.db.exec(
++      readFileSync(new URL('../migrations/0002_tori_signup_funnel.sql', import.meta.url), 'utf8')
++    )
++    return f
++  }
++
++  it('counts anonymous steps without account data and honors opt-out, origin, and rollout controls', async () => {
++    const { post, db, env } = funnelFixture()
++    expect((await post('signup-funnel', { step: 'visit' })).status).toBe(404)
++    env.TORI_FUNNEL_ENABLED = '1'
++    expect((await post('signup-funnel', { step: 'visit' })).status).toBe(204)
++    expect((await post('signup-funnel', { step: 'signup_start' })).status).toBe(204)
++    expect((await post('signup-funnel', { step: 'profile_complete' })).status).toBe(400)
++    expect((await post('signup-funnel', { step: 'visit', email: 'a@example.com' })).status).toBe(
++      400
++    )
++    expect(
++      (await post('signup-funnel', { step: 'visit' }, '', 'https://wrong.example')).status
++    ).toBe(403)
++    const gpc = await handler(
++      new Request(origin + '/api/tori-auth/signup-funnel', {
++        method: 'POST',
++        headers: { Origin: origin, 'Content-Type': 'application/json', 'Sec-GPC': '1' },
++        body: JSON.stringify({ step: 'visit' })
++      }),
++      env
++    )
++    expect(gpc.status).toBe(204)
++    expect(db.prepare('SELECT step, total FROM tori_signup_funnel ORDER BY step').all()).toEqual([
++      { step: 'signup_start', total: 1 },
++      { step: 'visit', total: 1 }
++    ])
++  })
++
++  it('counts a signed initial profile once across sessions, not OTP, login, or profile signing alone', async () => {
++    const { post, db, env } = funnelFixture()
++    env.TORI_FUNNEL_ENABLED = '1'
++    await post('start', { email: 'a@example.com' })
++    const a = await post('verify', { email: 'a@example.com', code: '123456' })
++    const aId = await a.json()
++    const aCookie = a.headers.get('set-cookie')!.split(';')[0]
++    const b = await post('verify', { email: 'a@example.com', code: '234567' })
++    const bCookie = b.headers.get('set-cookie')!.split(';')[0]
++    const draft = {
++      kind: 0,
++      content: JSON.stringify({ name: 'Testa', display_name: 'Testa' }),
++      tags: [],
++      created_at: Math.floor(Date.now() / 1000)
++    }
++    const signed = await post('sign', { ...aId, event: draft }, aCookie)
++    expect(signed.status).toBe(200)
++    const { event } = await signed.json()
++    expect(db.prepare('SELECT * FROM tori_signup_funnel').all()).toHaveLength(0)
++    expect((await post('profile-completed', { event })).status).toBe(401)
++    expect(
++      (await post('profile-completed', { event: { ...event, content: '{}' } }, aCookie)).status
++    ).toBe(400)
++    const completion = await Promise.all([
++      post('profile-completed', { event }, aCookie),
++      post('profile-completed', { event }, bCookie)
++    ])
++    expect(completion.map((res) => res.status)).toEqual([204, 204])
++    expect(db.prepare('SELECT step, total FROM tori_signup_funnel').all()).toEqual([
++      { step: 'profile_complete', total: 1 }
++    ])
++    expect(db.prepare('SELECT funnel_profile_counted FROM tori_identities').get()).toEqual({
++      funnel_profile_counted: 1
++    })
++  })
++})
+diff --git a/server/tori-auth.ts b/server/tori-auth.ts
+index d464321..03a18fc 100644
+--- a/server/tori-auth.ts
++++ b/server/tori-auth.ts
+@@ -1,5 +1,7 @@
+ import { finalizeEvent, generateSecretKey, getPublicKey, type EventTemplate } from 'nostr-tools'
+ 
++import { recordAnonymousFunnelStep, recordCompletedToriProfile } from './tori-signup-funnel'
++
+ type Statement = {
+   bind(...values: (string | number)[]): Statement
+   first<T>(): Promise<T | null>
+@@ -9,6 +11,7 @@ export type Env = {
+   TORI_DB: { prepare(sql: string): Statement }
+   TORI_AUTH_ORIGIN: string
+   TORI_AUTH_ENABLED: string
++  TORI_FUNNEL_ENABLED?: string
+   TORI_SUPABASE_URL: string
+   TORI_SUPABASE_PUBLIC_KEY: string
+   TORI_KEY_ENCRYPTION_KEY: string
+@@ -242,6 +245,23 @@ export async function handler(req: Request, env: Env, fetcher: typeof fetch = fe
+     if (req.headers.get('Origin') !== env.TORI_AUTH_ORIGIN)
+       return json({ error: 'not_allowed' }, 403)
+     const input = await body(req)
++    if (route === 'signup-funnel' || route === 'profile-completed') {
++      if (env.TORI_FUNNEL_ENABLED !== '1') return json({ error: 'not_found' }, 404)
++      if (req.headers.get('Sec-GPC') === '1' || req.headers.get('DNT') === '1') {
++        return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
++      }
++      const accepted =
++        route === 'signup-funnel'
++          ? await recordAnonymousFunnelStep(env.TORI_DB, input)
++          : await recordCompletedToriProfile(
++              env.TORI_DB,
++              (await readSession(env, req)).pubkey,
++              input.event
++            )
++      if (!accepted) return json({ error: 'invalid_input' }, 400)
++      return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
++    }
++
+     const ip = req.headers.get('CF-Connecting-IP') || 'unknown'
+     if (route === 'start') {
+       const email = emailFrom(input)
+diff --git a/server/tori-signup-funnel.ts b/server/tori-signup-funnel.ts
+new file mode 100644
+index 0000000..0db1505
+--- /dev/null
++++ b/server/tori-signup-funnel.ts
+@@ -0,0 +1,67 @@
++import { verifyEvent, type Event } from 'nostr-tools'
++
++type Statement = {
++  bind(...values: (string | number)[]): Statement
++  run(): Promise<unknown>
++}
++
++type FunnelDb = { prepare(sql: string): Statement }
++type Input = Record<string, unknown>
++
++export async function recordAnonymousFunnelStep(db: FunnelDb, input: Input) {
++  if (
++    Object.keys(input).length !== 1 ||
++    (input.step !== 'visit' && input.step !== 'signup_start')
++  ) {
++    return false
++  }
++  await db
++    .prepare(
++      `INSERT INTO tori_signup_funnel(day, step, total)
++     VALUES (date('now', '-3 hours'), ?, 1)
++     ON CONFLICT(day, step) DO UPDATE SET total = total + 1`
++    )
++    .bind(input.step)
++    .run()
++  return true
++}
++
++/** Called only after the existing auth handler has validated the request's session. */
++export async function recordCompletedToriProfile(db: FunnelDb, pubkey: string, event: unknown) {
++  if (typeof event !== 'object' || !event) return false
++  const metadata = event as Event
++  const now = Math.floor(Date.now() / 1000)
++  if (
++    metadata.kind !== 0 ||
++    metadata.pubkey !== pubkey ||
++    typeof metadata.content !== 'string' ||
++    !Number.isSafeInteger(metadata.created_at) ||
++    Math.abs(now - metadata.created_at) > 600
++  )
++    return false
++
++  let name: string
++  try {
++    if (!verifyEvent(metadata)) return false
++    const profile = JSON.parse(metadata.content)
++    if (typeof profile?.name !== 'string' || profile.display_name !== profile.name) return false
++    name = profile.name.trim().normalize('NFC')
++  } catch {
++    return false
++  }
++  if (
++    !name ||
++    Array.from(name).length > 40 ||
++    /[\u0000-\u001f\u007f-\u009f]/.test(name) ||
++    /[^\s@]+@[^\s@]+\.[^\s@]+/.test(name)
++  )
++    return false
++
++  await db
++    .prepare(
++      'UPDATE tori_identities SET funnel_profile_counted=1 WHERE pubkey=? AND disabled=0 AND funnel_profile_counted=0'
++    )
++    .bind(pubkey)
++    .run()
++  return true
++}
+diff --git a/src/components/AccountManager/index.tsx b/src/components/AccountManager/index.tsx
+index c3a2a2c..1c16d9f 100644
+--- a/src/components/AccountManager/index.tsx
++++ b/src/components/AccountManager/index.tsx
+@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
+ import { toast } from 'sonner'
+ import { useTranslation } from 'react-i18next'
+ import GoogleLogo from '@/assets/GoogleLogo'
++import { markToriSignupStep } from '@/lib/tori-signup-funnel'
+ import { toriEmailAvailable, toriEmailEnabled } from '@/providers/NostrProvider/tori-email.signer'
+ import ToriEmailLogin from './ToriEmailLogin'
+ import AccountList from '../AccountList'
+@@ -136,7 +137,10 @@ function AccountManagerNav({
+           <button
+             type="button"
+             className="bg-primary text-primary-foreground hover:bg-primary-hover mt-4 flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold"
+-            onClick={() => setPage('tori-email')}
++            onClick={() => {
++              if (!accounts.length) markToriSignupStep('signup_start')
++              setPage('tori-email')
++            }}
+           >
+             Verder met e-mail <ChevronRight className="size-4" />
+           </button>
+diff --git a/src/lib/tori-signup-funnel.spec.ts b/src/lib/tori-signup-funnel.spec.ts
+new file mode 100644
+index 0000000..16df5bb
+--- /dev/null
++++ b/src/lib/tori-signup-funnel.spec.ts
+@@ -0,0 +1,51 @@
++import { afterEach, expect, it, vi } from 'vitest'
++import type { Event } from 'nostr-tools'
++
++afterEach(() => {
++  vi.unstubAllGlobals()
++  vi.resetModules()
++})
++
++it('sends only step names, omits credentials and referrers, and deduplicates within a tab', async () => {
++  const values = new Map<string, string>()
++  vi.stubGlobal('window', {})
++  vi.stubGlobal('navigator', {})
++  vi.stubGlobal('sessionStorage', {
++    getItem: (key: string) => values.get(key),
++    setItem: (key: string, val: string) => values.set(key, val)
++  })
++  const fetcher = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
++  vi.stubGlobal('fetch', fetcher)
++  const { markToriSignupStep } = await import('./tori-signup-funnel')
++  markToriSignupStep('visit')
++  markToriSignupStep('visit')
++  markToriSignupStep('signup_start')
++  await vi.waitFor(() => expect(values.size).toBe(2))
++  expect(fetcher).toHaveBeenCalledTimes(2)
++  expect(fetcher).toHaveBeenNthCalledWith(
++    1,
++    '/api/tori-auth/signup-funnel',
++    expect.objectContaining({
++      body: JSON.stringify({ step: 'visit' }),
++      credentials: 'omit',
++      referrerPolicy: 'no-referrer'
++    })
++  )
++  expect(fetcher).toHaveBeenNthCalledWith(
++    2,
++    '/api/tori-auth/signup-funnel',
++    expect.objectContaining({ body: JSON.stringify({ step: 'signup_start' }) })
++  )
++  expect([...values.values()]).toEqual(['1', '1'])
++})
++
++it('does not send any event when global privacy control is set', async () => {
++  vi.stubGlobal('window', {})
++  vi.stubGlobal('navigator', { globalPrivacyControl: true })
++  const fetcher = vi.fn()
++  vi.stubGlobal('fetch', fetcher)
++  const { markToriSignupStep, markToriProfileCompleted } = await import('./tori-signup-funnel')
++  markToriSignupStep('visit')
++  markToriProfileCompleted({ kind: 0 } as Event)
++  expect(fetcher).not.toHaveBeenCalled()
++})
+diff --git a/src/lib/tori-signup-funnel.ts b/src/lib/tori-signup-funnel.ts
+new file mode 100644
+index 0000000..4d32f79
+--- /dev/null
++++ b/src/lib/tori-signup-funnel.ts
+@@ -0,0 +1,53 @@
++import type { Event } from 'nostr-tools'
++
++export const TORI_FUNNEL_ENDPOINT = '/api/tori-auth/signup-funnel'
++const anonymousStepsSent = new Set<string>()
++
++function respectsOptOut() {
++  const browser = navigator as Navigator & { globalPrivacyControl?: boolean }
++  return browser.globalPrivacyControl !== true && browser.doNotTrack !== '1'
++}
++
++export function markToriSignupStep(step: 'visit' | 'signup_start') {
++  if (typeof window === 'undefined' || !respectsOptOut() || anonymousStepsSent.has(step)) return
++  const marker = 'tori:funnel:v1:' + step
++  try {
++    if (sessionStorage.getItem(marker) === '1') return
++  } catch {
++    /* Storage unavailable; in-memory deduplication still works. */
++  }
++  anonymousStepsSent.add(step)
++  void fetch(TORI_FUNNEL_ENDPOINT, {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json' },
++    body: JSON.stringify({ step }),
++    credentials: 'omit',
++    referrerPolicy: 'no-referrer',
++    cache: 'no-store',
++    keepalive: true
++  })
++    .then((res) => {
++      if (!res.ok) throw new Error('Funnel unavailable')
++      try {
++        sessionStorage.setItem(marker, '1')
++      } catch {
++        /* optional marker */
++      }
++    })
++    .catch(() => anonymousStepsSent.delete(step))
++}
++
++export function markToriProfileCompleted(event: Event) {
++  if (typeof window === 'undefined' || !respectsOptOut()) return
++  void fetch('/api/tori-auth/profile-completed', {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json' },
++    body: JSON.stringify({ event }),
++    credentials: 'same-origin',
++    referrerPolicy: 'no-referrer',
++    cache: 'no-store',
++    keepalive: true
++  }).catch(() => {
++    /* Analytics failure never changes signup success. */
++  })
++}
+diff --git a/src/pages/primary/ToriHome/CompleteToriProfile.tsx b/src/pages/primary/ToriHome/CompleteToriProfile.tsx
+index f395ab1..914950a 100644
+--- a/src/pages/primary/ToriHome/CompleteToriProfile.tsx
++++ b/src/pages/primary/ToriHome/CompleteToriProfile.tsx
+@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
+ import { Input } from '@/components/ui/input'
+ import { createProfileDraftEvent } from '@/lib/draft-event'
+ import { toriDisplayName } from '@/lib/tori-profile'
++import { markToriProfileCompleted } from '@/lib/tori-signup-funnel'
+ import { useNostr } from '@/providers/NostrProvider'
+ import { useId, useRef, useState, type FormEvent } from 'react'
+ 
+@@ -46,6 +47,7 @@ export default function CompleteToriProfile() {
+       )
+       const published = await publish(draft, { beforeBroadcast: async () => {} })
+       await updateProfileEvent(published)
++      markToriProfileCompleted(published)
+     } catch {
+       setError('Je profiel is nog niet opgeslagen. Probeer het opnieuw.')
+     } finally {
+diff --git a/src/pages/primary/ToriHome/index.tsx b/src/pages/primary/ToriHome/index.tsx
+index 74de5d5..600a460 100644
+--- a/src/pages/primary/ToriHome/index.tsx
++++ b/src/pages/primary/ToriHome/index.tsx
+@@ -5,7 +5,8 @@ import { usePrimaryPage } from '@/PageManager'
+ import { useNostr } from '@/providers/NostrProvider'
+ import { TPageRef } from '@/types'
+ import { Compass } from 'lucide-react'
+-import { forwardRef } from 'react'
++import { forwardRef, useEffect } from 'react'
++import { markToriSignupStep } from '@/lib/tori-signup-funnel'
+ import CompleteToriProfile from './CompleteToriProfile'
+ import InviteFriends from './InviteFriends'
+ import InstallTori from './InstallTori'
+@@ -15,6 +16,9 @@ const welcomeAction = 'h-12 w-full rounded-xl px-4 sm:h-10 sm:w-auto'
+ const ToriHome = forwardRef<TPageRef>((_, ref) => {
+   const { pubkey, checkLogin } = useNostr()
+   const { navigate } = usePrimaryPage()
++  useEffect(() => {
++    if (!pubkey && import.meta.env.VITE_TORI_EMAIL_AUTH === '1') markToriSignupStep('visit')
++  }, [pubkey])
+   return (
+     <PrimaryPageLayout pageName="home" title="Mijn mensen" ref={ref} displayScrollToTopButton>
+       {pubkey ? (
