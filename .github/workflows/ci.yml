@@ -134,8 +134,14 @@ jobs:
     name: Commit-bound Tori preview package
     needs: checks
     if: >-
-      github.repository == 'MeABzZz/tori' && github.event_name == 'push' &&
-      (github.ref == 'refs/heads/tori-production-reconciliation' || github.ref == 'refs/heads/tori-release')
+      github.repository == 'MeABzZz/tori' &&
+      ((github.event_name == 'push' &&
+        (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) ||
+         github.ref == 'refs/heads/tori-production-reconciliation' ||
+         github.ref == 'refs/heads/tori-release')) ||
+       (github.event_name == 'pull_request' &&
+        github.base_ref == github.event.repository.default_branch &&
+        github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
