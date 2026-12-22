@@ -156,7 +156,10 @@ class LocalStorageService {
               typeof tab.label === 'string'
           )
           if (valid.length > 0) {
-            this.feedTabs = valid
+            // Update the old built-in name without changing saved tab order or visibility.
+            this.feedTabs = valid.map((tab) =>
+              tab.builtin === 'posts' && tab.label === 'Notes' ? { ...tab, label: 'Feed' } : tab
+            )
           }
         }
       } catch {

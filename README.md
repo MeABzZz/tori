@@ -1,3 +1,14 @@
+# Tori
+
+A Dutch-language social app for Suriname. Follow your people, share a tori,
+and choose the news sources you want to see. [Open Tori](https://jointori.app/).
+
+This public fork is based on Jumble. See the [Tori release checklist](docs/tori-release.md)
+for local testing, preview deployment, production gates and rollback. The information
+below documents the upstream Jumble project and its credit.
+
+---
+
 <div align="center">
   <picture>
     <img src="./resources/logo-light.svg" alt="Jumble Logo" width="400" />

@@ -1,3 +1,5 @@
+import ToriStoryCard from '@/components/ToriNews/ToriStoryCard'
+import type { Story } from '@/components/ToriNews/catalog'
 import NewNotesButton from '@/components/NewNotesButton'
 import FeedSummary from '@/components/FeedSummary'
 import { Button } from '@/components/ui/button'
@@ -70,6 +72,7 @@ const NoteList = forwardRef<
     pinnedEventIds?: string[]
     filterFn?: (event: Event) => boolean
     showNewNotesDirectly?: boolean
+    newsStories?: Story[]
     isPubkeyFeed?: boolean
     onFilteredCountChange?: (count: number) => void
   }
@@ -87,6 +90,7 @@ const NoteList = forwardRef<
       pinnedEventIds,
       filterFn,
       showNewNotesDirectly = false,
+      newsStories,
       isPubkeyFeed = false,
       onFilteredCountChange
     },
@@ -100,6 +104,7 @@ const NoteList = forwardRef<
     const { hideContentMentioningMutedUsers } = useContentPolicy()
     const { isEventDeleted } = useDeletedEvent()
     const [storedEvents, setStoredEvents] = useState<Event[]>([])
+    const [archiveLimit, setArchiveLimit] = useState(12)
     const [events, setEvents] = useState<Event[]>([])
     const [newEvents, setNewEvents] = useState<Event[]>([])
     const [initialLoading, setInitialLoading] = useState(true)
@@ -570,22 +575,51 @@ const NoteList = forwardRef<
       }, 0)
     }
 
+    const visibleNews = newsStories?.slice(0, archiveLimit) ?? []
+    const displayRows = visibleItems.map(({ key, event, reposters }) => ({
+      timestamp: getEventFeedTimestamp(event),
+      element: (
+        <NoteCard
+          key={key}
+          className="w-full"
+          event={event}
+          filterMutedNotes={filterMutedNotes}
+          reposters={reposters}
+        />
+      )
+    }))
+    for (const story of visibleNews) {
+      const timestamp = Date.parse(story.publishedAt) / 1000
+      const before = displayRows.findIndex((row) => timestamp > row.timestamp)
+      const row = {
+        timestamp,
+        element: <ToriStoryCard key={'news:' + story.channelId + ':' + story.url} story={story} />
+      }
+      if (before < 0) displayRows.push(row)
+      else displayRows.splice(before, 0, row)
+    }
+
     const list = (
       <div className="min-h-screen">
-        {pinnedEventIds?.map((id) => <PinnedNoteCard key={id} eventId={id} className="w-full" />)}
-        {visibleItems.map(({ key, event, reposters }) => (
-          <NoteCard
-            key={key}
-            className="w-full"
-            event={event}
-            filterMutedNotes={filterMutedNotes}
-            reposters={reposters}
-          />
+        {pinnedEventIds?.map((id) => (
+          <PinnedNoteCard key={id} eventId={id} className="w-full" />
         ))}
+        {displayRows.map(({ element }) => element)}
+        {!!newsStories && newsStories.length > archiveLimit && (
+          <div className="flex justify-center px-4 py-3">
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={() => setArchiveLimit((c) => c + 12)}
+            >
+              Meer decemberberichten
+            </Button>
+          </div>
+        )}
         <div ref={bottomRef} />
         {shouldShowLoadingIndicator || filtering || initialLoading ? (
           <NoteCardLoadingSkeleton />
-        ) : events.length ? (
+        ) : events.length || visibleNews.length ? (
           <div className="mt-2 flex flex-col items-center gap-3">
             <div className="text-muted-foreground text-center text-sm">{t('no more notes')}</div>
             {!areAlgoRelays && (

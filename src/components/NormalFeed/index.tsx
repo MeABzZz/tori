@@ -1,3 +1,4 @@
+import type { Story } from '@/components/ToriNews/catalog'
 import FeedTabsCustomizeDialog from '@/components/FeedTabsCustomizeDialog'
 import NoteList, { TNoteListRef } from '@/components/NoteList'
 import Tabs from '@/components/Tabs'
@@ -20,6 +21,7 @@ export default function NormalFeed({
   showRelayCloseReason = false,
   disable24hMode = false,
   onRefresh,
+  newsStories,
   isPubkeyFeed = false
 }: {
   feedId: string
@@ -28,6 +30,7 @@ export default function NormalFeed({
   showRelayCloseReason?: boolean
   disable24hMode?: boolean
   onRefresh?: () => void
+  newsStories?: Story[]
   isPubkeyFeed?: boolean
 }) {
   const { getShowKinds } = useKindFilter()
@@ -143,6 +146,7 @@ export default function NormalFeed({
         ) : (
           <NoteList
             ref={noteListRef}
+            newsStories={newsStories}
             showKinds={effectiveShowKinds}
             subRequests={subRequests}
             hideReplies={hideReplies}

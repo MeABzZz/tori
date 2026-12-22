@@ -5,7 +5,8 @@ import { usePrimaryPage } from '@/PageManager'
 import { useNostr } from '@/providers/NostrProvider'
 import { TPageRef } from '@/types'
 import { Compass } from 'lucide-react'
-import { forwardRef } from 'react'
+import { forwardRef, useEffect } from 'react'
+import { markToriSignupStep } from '@/lib/tori-signup-funnel'
 import CompleteToriProfile from './CompleteToriProfile'
 import InviteFriends from './InviteFriends'
 import InstallTori from './InstallTori'
@@ -15,6 +16,9 @@ const welcomeAction = 'h-12 w-full rounded-xl px-4 sm:h-10 sm:w-auto'
 const ToriHome = forwardRef<TPageRef>((_, ref) => {
   const { pubkey, checkLogin } = useNostr()
   const { navigate } = usePrimaryPage()
+  useEffect(() => {
+    if (!pubkey && import.meta.env.VITE_TORI_EMAIL_AUTH === '1') markToriSignupStep('visit')
+  }, [pubkey])
   return (
     <PrimaryPageLayout pageName="home" title="Mijn mensen" ref={ref} displayScrollToTopButton>
       {pubkey ? (
@@ -38,7 +42,7 @@ const ToriHome = forwardRef<TPageRef>((_, ref) => {
           </p>
           <div className="grid gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
             <Button className={welcomeAction} onClick={() => checkLogin()}>
-              Inloggen of aanmelden
+              Maak gratis een account
             </Button>
             <InviteFriends className={welcomeAction} />
             <Button className={welcomeAction} variant="outline" onClick={() => navigate('search')}>
