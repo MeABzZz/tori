@@ -1,3 +1,4 @@
+import ToriEventHero from '@/components/ToriEventHero'
 import { NewsDirectory } from '@/components/ToriNews'
 import SearchBar from '@/components/SearchBar'
 import SearchHistory from '@/components/SearchHistory'
@@ -41,7 +42,12 @@ const SearchPage = forwardRef<TPageRef>((_, ref) => {
           }}
         />
       </section>
-      {!params && !input.trim() && <NewsDirectory />}
+      {!params && !input.trim() && (
+        <>
+          <ToriEventHero inDiscovery />
+          <NewsDirectory />
+        </>
+      )}
       {params ? (
         <SearchResult searchParams={params} />
       ) : (
