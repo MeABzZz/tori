@@ -9,9 +9,11 @@ import { loadToriTurnstile } from './tori-turnstile'
 export default function ToriEmailLogin({
   back,
   siteKey,
-  onSuccess
+  onSuccess,
+  reauth = false
 }: {
   siteKey?: string
+  reauth?: boolean
   back: () => void
   onSuccess: () => void
 }) {
@@ -123,6 +125,12 @@ export default function ToriEmailLogin({
       <h2 className="text-xl font-semibold">
         {codeSent ? 'Vul je inlogcode in' : 'Verder met e-mail'}
       </h2>
+      {reauth && (
+        <p role="alert" className="text-sm">
+          Je sessie is verlopen. Gebruik het oorspronkelijke e-mailadres van dit account om opnieuw
+          in te loggen. Je account blijft bewaard.
+        </p>
+      )}
       <p id={hintId} className="text-muted-foreground text-sm break-words" role="status">
         {codeSent ? (
           <>

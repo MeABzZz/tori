@@ -26,11 +26,20 @@ const SHOW_GOOGLE_LOGIN = POMEGRANATE_ENABLED && (!isNative() || isAndroid())
 export default function AccountManager({ close }: { close?: () => void }) {
   const [page, setPage] = useState<TAccountManagerPage>(null)
   const [siteKey, setSiteKey] = useState<string>()
+  const [reauth, setReauth] = useState(false)
 
   return (
     <>
       {page === 'tori-email' ? (
-        <ToriEmailLogin siteKey={siteKey} back={() => setPage(null)} onSuccess={() => close?.()} />
+        <ToriEmailLogin
+          siteKey={siteKey}
+          reauth={reauth}
+          back={() => {
+            setReauth(false)
+            setPage(null)
+          }}
+          onSuccess={() => close?.()}
+        />
       ) : page === 'nsec' ? (
         <PrivateKeyLogin back={() => setPage(null)} onLoginSuccess={() => close?.()} />
       ) : page === 'bunker' ? (
@@ -42,7 +51,15 @@ export default function AccountManager({ close }: { close?: () => void }) {
       ) : page === 'google' ? (
         <GoogleLogin back={() => setPage(null)} onLoginSuccess={() => close?.()} />
       ) : (
-        <AccountManagerNav setSiteKey={setSiteKey} setPage={setPage} close={close} />
+        <AccountManagerNav
+          setSiteKey={setSiteKey}
+          setPage={setPage}
+          close={close}
+          onEmailReauth={() => {
+            setReauth(true)
+            setPage('tori-email')
+          }}
+        />
       )}
     </>
   )
@@ -51,11 +68,13 @@ export default function AccountManager({ close }: { close?: () => void }) {
 function AccountManagerNav({
   setSiteKey,
   setPage,
-  close
+  close,
+  onEmailReauth
 }: {
   setSiteKey: (key?: string) => void
   setPage: (page: TAccountManagerPage) => void
   close?: () => void
+  onEmailReauth: () => void
 }) {
   const { t } = useTranslation()
   const { nip07Login, nip55Login, accounts } = useNostr()
@@ -274,7 +293,17 @@ function AccountManagerNav({
                 {accounts.length}
               </span>
             </SectionTitle>
-            <AccountList className="mt-3" afterSwitch={() => close?.()} />
+            <AccountList
+              className="mt-3"
+              afterSwitch={() => close?.()}
+              onEmailReauth={() => {
+                if (emailStatus === 'ready') onEmailReauth()
+                else
+                  toast.error(
+                    'E-mailinlog wordt geladen of is tijdelijk niet beschikbaar. Probeer opnieuw.'
+                  )
+              }}
+            />
           </div>
         </>
       )}

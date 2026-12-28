@@ -29,7 +29,7 @@ export default {
     "Don't have an account yet?": 'Nog geen account?',
     'Private Key': 'Privésleutel',
     'Remote signer': 'Externe ondertekenaar',
-    'Logged in Accounts': 'Actieve accounts',
+    'Logged in Accounts': 'Opgeslagen accounts',
     'Login with Google': 'Inloggen met Google',
     'Continue with Google': 'Verder met Google',
     'Waiting for Google sign-in...': 'Wachten op Google…',

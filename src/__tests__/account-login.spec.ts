@@ -399,3 +399,43 @@ it('signs before the broadcast guard settles and skips relay delivery when the g
   await rejected
   expect(client.publishEvent).not.toHaveBeenCalled()
 })
+
+describe('saved Tori email account restoration', () => {
+  beforeEach(() => {
+    native.enabled = false
+    vi.stubEnv('VITE_TORI_EMAIL_AUTH', '1')
+  })
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('distinguishes an expired session from temporary failures without removing saved accounts', async () => {
+    await mount()
+    const emailPubkey = getPublicKey(new Uint8Array(32).fill(3))
+    const emailAccount = { pubkey: emailPubkey, signerType: 'tori-email' as const }
+    storage.addAccount(emailAccount)
+    const before = localStorage.getItem('accounts')
+    const signer = context.signer
+    const response = (status: number, data: object) =>
+      Promise.resolve(new Response(JSON.stringify(data), { status }))
+    const fetch = vi
+      .fn()
+      .mockImplementationOnce(() => response(401, { error: 'session_expired' }))
+      .mockRejectedValueOnce(new Error('Offline'))
+      .mockImplementationOnce(() => response(200, { pubkey: emailPubkey }))
+    vi.stubGlobal('fetch', fetch)
+    await act(async () => {
+      expect(await context.switchAccount(emailAccount)).toBe('reauth')
+    })
+    expect(context.signer).toBe(signer)
+    expect(localStorage.getItem('accounts')).toBe(before)
+    await act(async () => {
+      expect(await context.switchAccount(emailAccount)).toBe('failed')
+    })
+    expect(context.signer).toBe(signer)
+    expect(localStorage.getItem('accounts')).toBe(before)
+    await act(async () => {
+      expect(await context.switchAccount(emailAccount)).toBe('success')
+    })
+    expect(context.account).toEqual(emailAccount)
+    expect(await context.signer?.getPublicKey()).toBe(emailPubkey)
+  })
+})

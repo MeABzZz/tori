@@ -79,7 +79,9 @@ function ProfileButton({ collapse }: { collapse: boolean }) {
               )}
               onClick={() => {
                 if (!isCurrent) {
-                  switchAccount(act)
+                  void switchAccount(act).then((result) => {
+                    if (result === 'reauth') setLoginDialogOpen(true)
+                  })
                 }
               }}
             >
