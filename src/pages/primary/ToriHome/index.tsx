@@ -1,4 +1,5 @@
 import FollowingFeed from '@/components/FollowingFeed'
+import ToriEventHero from '@/components/ToriEventHero'
 import { Button } from '@/components/ui/button'
 import PrimaryPageLayout from '@/layouts/PrimaryPageLayout'
 import { usePrimaryPage } from '@/PageManager'
@@ -28,6 +29,7 @@ const ToriHome = forwardRef<TPageRef>((_, ref) => {
             <InstallTori />
           </div>
           <CompleteToriProfile key={pubkey} />
+          <ToriEventHero />
           <FollowingFeed />
         </>
       ) : (
@@ -52,6 +54,7 @@ const ToriHome = forwardRef<TPageRef>((_, ref) => {
           </div>
         </section>
       )}
+      {!pubkey && <ToriEventHero />}
     </PrimaryPageLayout>
   )
 })
