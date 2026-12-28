@@ -84,7 +84,7 @@ type TNostrContext = {
   accounts: TAccountPointer[]
   nsec: string | null
   ncryptsec: string | null
-  switchAccount: (account: TAccountPointer | null) => Promise<void>
+  switchAccount: (account: TAccountPointer | null) => Promise<'success' | 'reauth' | 'failed'>
   /**
    * Build a signer for the given account WITHOUT changing the active account.
    * Used to publish "as" another account temporarily. Returns null if the
@@ -659,14 +659,20 @@ export function NostrProvider({ children }: { children: React.ReactNode }) {
       storage.switchAccount(null)
       setAccount(null)
       setSigner(null)
-      return
+      return 'success' as const
     }
     try {
-      await loginWithAccountPointer(act, attempt)
+      const result = await loginWithAccountPointer(act, attempt)
+      if (attempt !== loginAttempt.current) return 'failed' as const
+      if (result) return 'success' as const
+      return 'failed' as const
     } catch (error) {
-      if (attempt === loginAttempt.current) {
-        toast.error(t('Login failed') + ': ' + (error as Error).message)
+      if (attempt !== loginAttempt.current) return 'failed' as const
+      if (error instanceof ToriEmailError && error.code === 'session_expired') {
+        return 'reauth' as const
       }
+      toast.error(t('Login failed') + ': ' + (error as Error).message)
+      return 'failed' as const
     }
   }
 
@@ -805,12 +811,7 @@ export function NostrProvider({ children }: { children: React.ReactNode }) {
     }
     if (account.signerType === 'tori-email') {
       if (!toriEmailEnabled) return null
-      try {
-        return login(await ToriEmailSigner.restore(account.pubkey), account, attempt)
-      } catch (error) {
-        if (error instanceof ToriEmailError && error.code === 'session_expired') return null
-        throw error
-      }
+      return login(await ToriEmailSigner.restore(account.pubkey), account, attempt)
     }
     if (account.signerType === 'nsec' || account.signerType === 'browser-nsec') {
       if (account.nsec) {

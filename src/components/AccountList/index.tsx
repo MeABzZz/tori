@@ -19,17 +19,25 @@ import { SimpleUsername } from '../Username'
 
 export default function AccountList({
   className,
-  afterSwitch
+  afterSwitch,
+  onEmailReauth
 }: {
   className?: string
   afterSwitch: () => void
+  onEmailReauth: () => void
 }) {
   const { t } = useTranslation()
   const { accounts, account, switchAccount, removeAccount } = useNostr()
+  const [switchError, setSwitchError] = useState('')
   const [switchingAccount, setSwitchingAccount] = useState<TAccountPointer | null>(null)
 
   return (
     <div className={cn('space-y-1', className)}>
+      {switchError && (
+        <p role="alert" className="text-destructive text-sm">
+          {switchError}
+        </p>
+      )}
       {accounts.map((act) => {
         const isCurrent = isSameAccount(act, account)
         return (
@@ -44,10 +52,15 @@ export default function AccountList({
                 : 'clickable hover:bg-accent/50'
             )}
             onClick={() => {
-              if (isCurrent) return
+              if (isCurrent || switchingAccount) return
+              setSwitchError('')
               setSwitchingAccount(act)
               switchAccount(act)
-                .then(() => afterSwitch())
+                .then((result) => {
+                  if (result === 'success') afterSwitch()
+                  else if (result === 'reauth') onEmailReauth()
+                  else setSwitchError('Inloggen is niet gelukt. Probeer het opnieuw.')
+                })
                 .finally(() => setSwitchingAccount(null))
             }}
           >
