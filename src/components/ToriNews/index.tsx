@@ -18,7 +18,7 @@ import {
   type NewsChannel
 } from './catalog'
 
-import { fetchNewsArchive } from './archive'
+import { fetchNewsArchive, NEWS_REFRESH_MS } from './archive'
 
 // Packaged raster assets only; loading the directory never contacts publishers.
 const marks = import.meta.glob<string>('./logos/*.webp', {
@@ -98,27 +98,39 @@ export function useNewsFollows() {
   return { ids, toggle }
 }
 
-export function useNewsArchive(enabled: boolean) {
+export function useNewsArchive(enabled: boolean, refreshCount = 0) {
   const [archive, setArchive] = useState<Story[] | null>(null)
   useEffect(() => {
     if (!enabled) return
     let active = true
-    void fetchNewsArchive()
-      .then((value) => {
-        if (active) setArchive(value)
-      })
-      .catch(() => {})
+    const refresh = (force = false) => {
+      void fetchNewsArchive(force)
+        .then((value) => {
+          if (active) setArchive(value)
+        })
+        .catch(() => {})
+    }
+    const resume = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    refresh(refreshCount > 0)
+    const timer = window.setInterval(resume, NEWS_REFRESH_MS)
+    window.addEventListener('focus', resume)
+    document.addEventListener('visibilitychange', resume)
     return () => {
       active = false
+      window.clearInterval(timer)
+      window.removeEventListener('focus', resume)
+      document.removeEventListener('visibilitychange', resume)
     }
-  }, [enabled])
+  }, [enabled, refreshCount])
   return archive ?? fallbackStories
 }
 
-export function useFollowedNewsStories() {
+export function useFollowedNewsStories(refreshCount = 0) {
   const { ids } = useNewsFollows()
-  const archive = useNewsArchive(newsPilot && ids.length > 0)
-  return useMemo(() => (newsPilot ? pickStories(ids, 3040, archive) : []), [ids, archive])
+  const archive = useNewsArchive(newsPilot && ids.length > 0, refreshCount)
+  return useMemo(() => (newsPilot ? pickStories(ids, archive.length, archive) : []), [ids, archive])
 }
 
 const dateLabel = new Intl.DateTimeFormat('nl-SR', {
@@ -158,7 +170,7 @@ function HeadlineList({ ids }: { ids: readonly NewsId[] }) {
       </ul>
       {more && (
         <Button variant="outline" className="mt-2 min-h-11" onClick={() => setCount(count + 8)}>
-          Meer decemberberichten
+          Meer berichten
         </Button>
       )}
     </>

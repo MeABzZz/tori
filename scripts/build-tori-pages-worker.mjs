@@ -22,7 +22,7 @@ try {
     'dist/_routes.json',
     JSON.stringify({
       version: 1,
-      include: ['/api/tori-auth', '/api/tori-auth/*'],
+      include: ['/api/tori-auth', '/api/tori-auth/*', '/api/tori-news'],
       exclude: []
     })
   )

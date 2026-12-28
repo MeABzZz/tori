@@ -1,63 +1,11 @@
-import { channels, type Story, type NewsId } from './catalog'
+import { stories, type Story } from './catalog'
+import { mergeNewsStories, parseNewsArchive } from './story-security'
 
-const hosts = new Map<NewsId, string[]>(
-  channels.map(({ id, site }) => [id, [new URL(site).hostname]])
-)
-hosts.set('parbode', ['www.parbode.com', 'parbode.com'])
-hosts.set('cnn', ['edition.cnn.com', 'www.youtube.com'])
-hosts.set('surifesta', ['surifesta.com', 'www.facebook.com'])
-hosts.set('owru-yari-fest', ['owruyarifest.com', 'gov.sr'])
+export { allowedStoryUrl, parseNewsArchive } from './story-security'
 
-export function allowedStoryUrl(channelId: NewsId, address: string) {
-  try {
-    const url = new URL(address)
-    if (
-      url.protocol !== 'https:' ||
-      url.port ||
-      url.username ||
-      url.password ||
-      !hosts.get(channelId)?.includes(url.hostname)
-    )
-      return false
-    if (url.hostname === 'www.facebook.com')
-      return channelId === 'surifesta' && url.pathname.startsWith('/share/p/')
-    if (url.hostname === 'www.youtube.com')
-      return channelId === 'cnn' && /^\/(watch|shorts\/)/.test(url.pathname)
-    return true
-  } catch {
-    return false
-  }
-}
-
-export function parseNewsArchive(value: unknown) {
-  if (!Array.isArray(value) || value.length > 7000) throw Error('Invalid Tori news archive')
-  const seen = new Set<string>()
-  const approved: Story[] = []
-  for (const item of value) {
-    if (!item || typeof item !== 'object') continue
-    const { channelId, title, url, publishedAt } = item
-    if (
-      !hosts.has(channelId) ||
-      typeof title !== 'string' ||
-      !title.trim() ||
-      title.length > 500 ||
-      typeof url !== 'string' ||
-      url.length > 2048 ||
-      !allowedStoryUrl(channelId, url) ||
-      typeof publishedAt !== 'string' ||
-      !Number.isFinite(Date.parse(publishedAt)) ||
-      seen.has(channelId + ' ' + url)
-    )
-      continue
-    seen.add(channelId + ' ' + url)
-    approved.push({ channelId, title, url, publishedAt })
-  }
-  return approved
-}
-
-let cache: Promise<Story[]> | undefined
-export function fetchNewsArchive() {
-  if (cache) return cache
+let archiveCache: Promise<Story[]> | undefined
+function fetchDecemberArchive() {
+  if (archiveCache) return archiveCache
   const request = (async () => {
     const result = await fetch('/news/december-2026.json.gz', {
       credentials: 'omit',
@@ -68,9 +16,54 @@ export function fetchNewsArchive() {
     const value = await new Response(decoded).json()
     return parseNewsArchive(value)
   })()
-  cache = request
+  archiveCache = request
   void request.catch(() => {
-    if (cache === request) cache = undefined
+    if (archiveCache === request) archiveCache = undefined
   })
   return request
+}
+
+export const NEWS_REFRESH_MS = 5 * 60 * 1000
+let lastLive: Story[] = []
+let lastFetched = 0
+let pending: Promise<Story[]> | undefined
+
+// Reuse an in-flight request across the feed and publisher profiles. No one-time
+// lifetime cache: a returning iPhone app also picks up new stories.
+async function fetchLatest(force: boolean) {
+  if (pending) return pending
+  if (!force && lastFetched && Date.now() - lastFetched < NEWS_REFRESH_MS) return lastLive
+  const request = (async () => {
+    try {
+      const response = await fetch('/api/tori-news', {
+        credentials: 'omit',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(25000)
+      })
+      if (!response.ok) throw Error('Live news unavailable')
+      const value: unknown = await response.json()
+      if (!value || typeof value !== 'object' || !('stories' in value))
+        throw Error('Invalid live news')
+      lastLive = mergeNewsStories(parseNewsArchive(value.stories), lastLive).slice(0, 2000)
+    } catch {
+      // Keep the last verified data in the session; never replace it with a fake story.
+    } finally {
+      lastFetched = Date.now()
+    }
+    return lastLive
+  })()
+  pending = request
+  try {
+    return await request
+  } finally {
+    if (pending === request) pending = undefined
+  }
+}
+
+export async function fetchNewsArchive(force = false) {
+  const [archive, live] = await Promise.all([
+    fetchDecemberArchive().catch(() => stories),
+    fetchLatest(force)
+  ])
+  return mergeNewsStories(live, archive)
 }
