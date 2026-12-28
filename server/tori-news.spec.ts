@@ -86,7 +86,7 @@ describe('Pages public news endpoint', () => {
     }
     let fail = false
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(init?.redirect).toBe('error')
+      expect(init?.redirect).toBe('manual')
       expect(init?.credentials).toBe('omit')
       const u = new URL(String(input))
       if (u.hostname === 'www.starnieuws.com') return new Response(home('28'))
@@ -158,6 +158,32 @@ describe('Pages public news endpoint', () => {
     } finally {
       globalThis.fetch = original
     }
+  })
+  it('supports older Cloudflare redirect handling without following any redirect', async () => {
+    const { cache, request } = setup()
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.redirect === 'error') throw new TypeError('Unsupported redirect mode')
+      expect(init?.redirect).toBe('manual')
+      if (String(input).includes('dwtonline.com')) {
+        return new Response(rss('https://dwtonline.com/voorbeeld/'))
+      }
+      return new Response(null, {
+        status: 302,
+        headers: { location: 'https://private.example/never-fetch' }
+      })
+    })
+    const data = await (await handleToriNews(request, cache, fetcher, now)).json()
+    expect(data.stories).toHaveLength(1)
+    expect(data.sources).toContainEqual({
+      channelId: 'dagblad-suriname',
+      status: 'unavailable',
+      lastSuccess: null,
+      failure: 'redirect',
+      httpStatus: 302
+    })
+    expect(fetcher).toHaveBeenCalledTimes(10)
+    expect(fetcher.mock.calls.some(([url]) => String(url).includes('private.example'))).toBe(false)
+    expect(JSON.stringify(data)).not.toContain('private.example')
   })
   it('keeps last verified stories during an upstream outage', async () => {
     const { cache, fetcher, request, fail } = setup()
