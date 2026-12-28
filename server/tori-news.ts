@@ -20,7 +20,15 @@ const freshMs = 15 * 60 * 1000
 const retryMs = 5 * 60 * 1000
 const retentionMs = 30 * 24 * 60 * 60 * 1000
 const maxPerSource = 150
-type Snapshot = { checkedAt: number; lastSuccess: number | null; ok: boolean; stories: Story[] }
+type Failure = 'fetch' | 'timeout' | 'http' | 'response' | 'parse' | 'empty'
+type Snapshot = {
+  checkedAt: number
+  lastSuccess: number | null
+  ok: boolean
+  stories: Story[]
+  failure?: Failure
+  httpStatus?: number
+}
 type Source = (typeof sources)[number]
 type NewsCache = Pick<Cache, 'match' | 'put'>
 type Fetcher = typeof fetch
@@ -242,7 +250,14 @@ async function sourceSnapshot(
       /* cache failure must not break the whole feed */
     }
     if (now - old.checkedAt < (old.ok ? freshMs : retryMs)) return old
-    let snapshot: Snapshot = { ...old, checkedAt: now, ok: false }
+    let snapshot: Snapshot = {
+      ...old,
+      checkedAt: now,
+      ok: false,
+      failure: 'fetch',
+      httpStatus: undefined
+    }
+    let failure: Failure = 'fetch'
     try {
       const response = await get(address, {
         redirect: 'error',
@@ -254,11 +269,19 @@ async function sourceSnapshot(
         },
         signal: AbortSignal.timeout(9000)
       })
+      failure = 'http'
+      if (!response.ok) {
+        snapshot.httpStatus = response.status
+        throw Error('source unavailable')
+      }
+      failure = 'response'
       const raw = await boundedText(response)
+      failure = 'parse'
       const latest =
         format === 'xml' ? parseXmlFeed(channelId, raw, now) : parseStarnieuwsHomepage(raw, now)
       // Empty/invalid responses must not be recorded as successful or erase the
       // last verified articles; genuine publisher inactivity keeps old dates.
+      failure = 'empty'
       if (!latest.length) throw Error('no valid stories')
       snapshot = {
         checkedAt: now,
@@ -268,7 +291,11 @@ async function sourceSnapshot(
           .filter((story) => Date.parse(story.publishedAt) >= now - retentionMs)
           .slice(0, maxPerSource)
       }
-    } catch {
+    } catch (error) {
+      // A bounded enum and numeric HTTP status help operators diagnose edge
+      // failures without leaking an upstream URL, response content or error.
+      snapshot.failure =
+        error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : failure
       /* retry later while serving the previous verified snapshot */
     }
     try {
@@ -294,7 +321,7 @@ async function sourceSnapshot(
 export async function handleToriNews(
   request: Request,
   cache: NewsCache | undefined,
-  get: Fetcher = fetch,
+  get: Fetcher = globalThis.fetch.bind(globalThis),
   now = Date.now()
 ) {
   const headers = {
@@ -329,7 +356,11 @@ export async function handleToriNews(
           : output[index].lastSuccess
             ? 'stale'
             : 'unavailable',
-        lastSuccess: output[index].lastSuccess
+        lastSuccess: output[index].lastSuccess,
+        ...(!output[index].ok && output[index].failure ? { failure: output[index].failure } : {}),
+        ...(!output[index].ok && output[index].httpStatus
+          ? { httpStatus: output[index].httpStatus }
+          : {})
       }))
     },
     { headers }
