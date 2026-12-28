@@ -612,7 +612,7 @@ const NoteList = forwardRef<
               className="min-h-11"
               onClick={() => setArchiveLimit((c) => c + 12)}
             >
-              Meer decemberberichten
+              Meer berichten
             </Button>
           </div>
         )}

@@ -14,12 +14,12 @@ import { useTranslation } from 'react-i18next'
 export default function FollowingFeed() {
   const { t } = useTranslation()
   const { pubkey, followListEvent } = useNostr()
-  const newsStories = useFollowedNewsStories()
   const { followingSet } = useFollowList()
   const { navigate } = usePrimaryPage()
   const [subRequests, setSubRequests] = useState<TFeedSubRequest[]>([])
   const [hasFollowings, setHasFollowings] = useState<boolean | null>(null)
   const [refreshCount, setRefreshCount] = useState(0)
+  const newsStories = useFollowedNewsStories(refreshCount)
   const [readyFor, setReadyFor] = useState<string | null>(null)
 
   useEffect(() => {
