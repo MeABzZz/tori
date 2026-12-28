@@ -20,7 +20,7 @@ const freshMs = 15 * 60 * 1000
 const retryMs = 5 * 60 * 1000
 const retentionMs = 30 * 24 * 60 * 60 * 1000
 const maxPerSource = 150
-type Failure = 'fetch' | 'timeout' | 'http' | 'response' | 'parse' | 'empty'
+type Failure = 'fetch' | 'timeout' | 'redirect' | 'http' | 'response' | 'parse' | 'empty'
 type Snapshot = {
   checkedAt: number
   lastSuccess: number | null
@@ -234,7 +234,7 @@ async function sourceSnapshot(
   now: number
 ) {
   const [channelId, address, format] = source
-  const key = origin + '/api/tori-news-cache/v1/' + channelId
+  const key = origin + '/api/tori-news-cache/v2/' + channelId
   const work = inFlight.get(key)
   if (work) return work
   const request = (async (): Promise<Snapshot> => {
@@ -258,20 +258,27 @@ async function sourceSnapshot(
       httpStatus: undefined
     }
     let failure: Failure = 'fetch'
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 9000)
     try {
       const response = await get(address, {
-        redirect: 'error',
+        // Cloudflare compatibility dates before 2026-12-22 reject redirect:error
+        // before any network request. Manual mode keeps the exact fail-closed
+        // policy without requiring a runtime-wide flag change.
+        redirect: 'manual',
         credentials: 'omit',
         headers: {
           Accept:
             format === 'xml' ? 'application/rss+xml, application/atom+xml, text/xml' : 'text/html',
           'User-Agent': 'ToriNews/1.0 (+https://jointori.app/)'
         },
-        signal: AbortSignal.timeout(9000)
+        signal: controller.signal
       })
       failure = 'http'
       if (!response.ok) {
         snapshot.httpStatus = response.status
+        if (response.status >= 300 && response.status < 400) failure = 'redirect'
+        await response.body?.cancel()
         throw Error('source unavailable')
       }
       failure = 'response'
@@ -295,8 +302,12 @@ async function sourceSnapshot(
       // A bounded enum and numeric HTTP status help operators diagnose edge
       // failures without leaking an upstream URL, response content or error.
       snapshot.failure =
-        error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : failure
+        controller.signal.aborted || (error instanceof Error && error.name === 'TimeoutError')
+          ? 'timeout'
+          : failure
       /* retry later while serving the previous verified snapshot */
+    } finally {
+      clearTimeout(timeout)
     }
     try {
       await cache?.put(
