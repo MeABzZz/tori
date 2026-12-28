@@ -123,13 +123,41 @@ describe('Pages public news endpoint', () => {
     expect(data.sources).toContainEqual({
       channelId: 'dagblad-suriname',
       status: 'unavailable',
-      lastSuccess: null
+      lastSuccess: null,
+      failure: 'http',
+      httpStatus: 502
     })
     expect(fetcher).toHaveBeenCalledTimes(10)
     expect(
       (await (await handleToriNews(request, cache, fetcher, now + 1000)).json()).stories
     ).toEqual(data.stories)
     expect(fetcher).toHaveBeenCalledTimes(10)
+  })
+  it('binds the default Worker fetch receiver and returns only safe failure diagnostics', async () => {
+    const original = globalThis.fetch
+    const { cache, request } = setup()
+    globalThis.fetch = async function (this: typeof globalThis, input: RequestInfo | URL) {
+      if (this !== globalThis) throw new TypeError('Illegal invocation')
+      if (String(input).includes('dwtonline.com')) {
+        return new Response(rss('https://dwtonline.com/voorbeeld/'))
+      }
+      throw new Error('https://private.example/secret?token=never-expose')
+    } as typeof fetch
+    try {
+      const response = await handleToriNews(request, cache, undefined, now)
+      const data = await response.json()
+      expect(data.stories).toHaveLength(1)
+      expect(data.sources).toContainEqual({
+        channelId: 'dagblad-suriname',
+        status: 'unavailable',
+        lastSuccess: null,
+        failure: 'fetch'
+      })
+      expect(JSON.stringify(data)).not.toContain('private.example')
+      expect(JSON.stringify(data)).not.toContain('never-expose')
+    } finally {
+      globalThis.fetch = original
+    }
   })
   it('keeps last verified stories during an upstream outage', async () => {
     const { cache, fetcher, request, fail } = setup()
@@ -142,7 +170,9 @@ describe('Pages public news endpoint', () => {
     expect(data.sources).toContainEqual({
       channelId: 'de-ware-tijd',
       status: 'stale',
-      lastSuccess: now
+      lastSuccess: now,
+      failure: 'http',
+      httpStatus: 502
     })
   })
 })
