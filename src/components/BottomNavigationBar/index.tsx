@@ -19,7 +19,7 @@ export default function BottomNavigationBar() {
       hidden={keyboardVisible}
       // Scroll locks reserve the removed scrollbar on the body's physical right
       // edge. Match that gap so the fixed bar keeps its width in both LTR and RTL.
-      className="safe-area-x bg-background fixed right-[var(--removed-body-scroll-bar-size,0px)] bottom-0 left-0 z-40 border-t"
+      className="tori-glass-nav safe-area-x bg-background fixed right-[var(--removed-body-scroll-bar-size,0px)] bottom-0 left-0 z-40 border-t"
       style={{
         paddingBottom: 'env(safe-area-inset-bottom)'
       }}

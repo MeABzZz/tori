@@ -43,7 +43,8 @@ export default function MobileMeDrawerButton() {
   return (
     <>
       <button
-        className="ms-1.5 flex size-10 items-center justify-center rounded-full"
+        className="tori-glass-action ms-1.5 flex size-10 items-center justify-center rounded-full"
+        aria-label="Menu"
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onClick={handleClick}

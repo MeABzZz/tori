@@ -12,7 +12,7 @@ export function Titlebar({
   return (
     <div
       className={cn(
-        'bg-background sticky top-0 z-40 h-12 w-full select-none [&_svg]:size-5 [&_svg]:shrink-0',
+        'tori-glass-titlebar bg-background sticky top-0 z-40 h-12 w-full select-none [&_svg]:size-5 [&_svg]:shrink-0',
         !hideBottomBorder && 'border-b',
         className
       )}

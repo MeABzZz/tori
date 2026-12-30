@@ -20,7 +20,7 @@ export default function BottomNavigationBarItem({
   return (
     <Button
       className={cn(
-        'hover:text-primary m-0 flex h-12 w-full flex-col items-center justify-center gap-1 rounded-lg bg-transparent px-0 py-1 shadow-none [&_svg]:size-4',
+        'tori-nav-item hover:text-primary m-0 flex h-12 w-full flex-col items-center justify-center gap-1 rounded-lg bg-transparent px-0 py-1 shadow-none [&_svg]:size-5',
         active ? 'text-primary' : 'text-muted-foreground'
       )}
       variant="ghost"

@@ -484,3 +484,111 @@ html[dir='rtl'] .markdown-table-scroll {
 .tori-welcome button + button:hover {
   background: #303035;
 }
+
+/* Tori: bright lime identity with neutral, readable glass surfaces. */
+:root {
+  --tori-lime: #c6f94a;
+  --tori-ink: #172012;
+  --tori-glass: rgba(252, 251, 245, 0.88);
+  --tori-glass-edge: rgba(28, 35, 12, 0.12);
+  --tori-glass-shadow: 0 4px 22px rgba(23, 32, 18, 0.07);
+}
+.dark {
+  --tori-glass: rgba(21, 21, 25, 0.88);
+  --tori-glass-edge: rgba(245, 250, 236, 0.12);
+  --tori-glass-shadow: 0 4px 22px rgba(0, 0, 0, 0.25);
+}
+.tori-glass-nav,
+.tori-glass-titlebar,
+.tori-glass-drawer {
+  background: var(--tori-glass);
+  border-color: var(--tori-glass-edge);
+  box-shadow: var(--tori-glass-shadow);
+  backdrop-filter: saturate(155%) blur(20px);
+  -webkit-backdrop-filter: saturate(155%) blur(20px);
+}
+.tori-glass-nav > div {
+  gap: 3px;
+  padding: 0 8px;
+}
+.tori-nav-item {
+  min-width: 0;
+  flex: 1 1 0;
+  border-radius: 15px;
+  padding-block: 3px;
+}
+.tori-nav-item[aria-current='page'] {
+  background: var(--tori-lime);
+  color: var(--tori-ink);
+  box-shadow:
+    inset 0 1px 0 #fff8,
+    0 3px 12px #a6e92530;
+}
+.tori-nav-item[aria-current='page']:hover {
+  color: var(--tori-ink);
+}
+.tori-nav-create {
+  color: var(--tori-node);
+}
+.tori-nav-item:focus-visible,
+.tori-side-item:focus-visible,
+.tori-glass-action:focus-visible {
+  outline: 2px solid var(--tori-node);
+  outline-offset: 2px;
+}
+.tori-glass-sidebar {
+  background: linear-gradient(170deg, #c6f94a09, transparent 38%);
+  border-inline-end: 1px solid var(--tori-glass-edge);
+}
+.tori-side-item[aria-current='page'] {
+  background: var(--tori-lime);
+  color: var(--tori-ink);
+  box-shadow: inset 0 1px 0 #fff9;
+}
+.tori-side-item[aria-current='page']:hover {
+  background: var(--tori-lime);
+  color: var(--tori-ink);
+}
+.tori-glass-action {
+  background: var(--tori-glass);
+  border: 1px solid var(--tori-glass-edge);
+  box-shadow: inset 0 1px 0 #ffffff23;
+}
+.tori-creator-panel {
+  background: linear-gradient(115deg, #c6f94a19, transparent 70%), hsl(var(--background));
+  border: 1px solid var(--tori-glass-edge);
+  box-shadow: var(--tori-glass-shadow);
+}
+.tori-creator-mark,
+.tori-lime-action {
+  color: var(--tori-ink);
+  background: var(--tori-lime);
+  box-shadow: inset 0 1px 0 #fff9;
+}
+.tori-lime-action:hover {
+  color: var(--tori-ink);
+  background: #d0ff68;
+}
+.tori-eyebrow {
+  color: var(--tori-node);
+}
+.tori-platform-card {
+  background: hsl(var(--background));
+  border-color: var(--tori-glass-edge);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tori-glass-nav,
+  .tori-glass-titlebar,
+  .tori-glass-drawer,
+  .tori-glass-action {
+    background: hsl(var(--background));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .tori-nav-item[aria-current='page'],
+  .tori-side-item[aria-current='page'] {
+    outline: 2px solid Highlight;
+  }
+}

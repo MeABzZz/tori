@@ -9,7 +9,9 @@ export default function PostButton() {
 
   return (
     <BottomNavigationBarItem label="Plaatsen" onClick={() => checkLogin(openNewPost)}>
-      <PlusCircleIcon weight="regular" className="size-7!" />
+      <span className="tori-nav-create">
+        <PlusCircleIcon weight="fill" className="size-6!" />
+      </span>
     </BottomNavigationBarItem>
   )
 }

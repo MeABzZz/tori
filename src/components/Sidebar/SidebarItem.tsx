@@ -12,7 +12,7 @@ const SidebarItem = forwardRef<
   return (
     <Button
       className={cn(
-        'm-0 flex items-center gap-4 rounded-lg bg-transparent text-lg font-semibold shadow-none transition-colors duration-500',
+        'tori-side-item m-0 flex items-center gap-4 rounded-xl bg-transparent text-lg font-semibold shadow-none transition-colors duration-500',
         collapse
           ? 'h-12 w-12 p-3 [&_svg]:size-6'
           : 'h-auto w-full justify-start px-3 py-2 [&_svg]:size-5',
@@ -20,6 +20,7 @@ const SidebarItem = forwardRef<
         className
       )}
       variant="ghost"
+      aria-current={active ? 'page' : undefined}
       title={t(title)}
       ref={ref}
       {...props}
