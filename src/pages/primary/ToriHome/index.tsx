@@ -1,4 +1,5 @@
 import FollowingFeed from '@/components/FollowingFeed'
+import ToriCreatorHub from '@/components/ToriCreatorHub'
 import ToriEventHero from '@/components/ToriEventHero'
 import { Button } from '@/components/ui/button'
 import PrimaryPageLayout from '@/layouts/PrimaryPageLayout'
@@ -29,6 +30,7 @@ const ToriHome = forwardRef<TPageRef>((_, ref) => {
             <InstallTori />
           </div>
           <CompleteToriProfile key={pubkey} />
+          {import.meta.env.VITE_TORI_CREATOR_PILOT === '1' && <ToriCreatorHub key={pubkey} />}
           <ToriEventHero />
           <FollowingFeed />
         </>
