@@ -575,6 +575,12 @@ html[dir='rtl'] .markdown-table-scroll {
 .tori-platform-card {
   background: hsl(var(--background));
   border-color: var(--tori-glass-edge);
+  cursor: pointer;
+}
+.tori-platform-card:hover,
+.tori-platform-card[aria-pressed='true'] {
+  border-color: var(--tori-node);
+  box-shadow: inset 0 0 0 1px var(--tori-node);
 }
 @media (prefers-reduced-transparency: reduce) {
   .tori-glass-nav,

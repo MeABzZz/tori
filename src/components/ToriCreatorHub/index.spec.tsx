@@ -28,6 +28,18 @@ describe('ToriCreatorHub', () => {
       const consent = host.querySelector('input[type=checkbox]') as HTMLInputElement
       const submit = host.querySelector('button[type=submit]') as HTMLButtonElement
       expect(submit.disabled).toBe(true)
+      const platformButtons = ['Instagram', 'Facebook', 'TikTok', 'Snapchat'].map((name) =>
+        host.querySelector<HTMLButtonElement>(`button[aria-label="Deel via ${name}"]`)!
+      )
+      for (const button of platformButtons) {
+        await act(async () => button.click())
+        expect(button.getAttribute('aria-pressed')).toBe('true')
+        expect(document.activeElement).toBe(input)
+        expect(input.placeholder.toLowerCase()).toContain(
+          button.getAttribute('aria-label')!.split(' ').at(-1)!.toLowerCase()
+        )
+      }
+      await act(async () => platformButtons[0].click())
       await act(async () => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
           input,
@@ -36,6 +48,14 @@ describe('ToriCreatorHub', () => {
         input.dispatchEvent(new Event('input', { bubbles: true }))
       })
       expect(submit.disabled).toBe(true)
+      await act(async () => consent.click())
+      expect(submit.disabled).toBe(false)
+      await act(async () => platformButtons[1].click())
+      expect(submit.disabled).toBe(true)
+      expect(consent.checked).toBe(false)
+      await act(async () => consent.click())
+      expect(submit.disabled).toBe(true)
+      await act(async () => platformButtons[0].click())
       await act(async () => consent.click())
       expect(submit.disabled).toBe(false)
       expect(host.querySelector('[data-composer]')).toBeNull()

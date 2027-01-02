@@ -5,26 +5,44 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   CREATOR_PLATFORMS,
   normalizeCreatorDraft,
-  creatorDraftText
+  creatorDraftText,
+  type CreatorPlatform
 } from '@/lib/tori-creator-import'
 import { toProfileEditor } from '@/lib/link'
 import { useSecondaryPage } from '@/PageManager'
 import { useNostr } from '@/providers/NostrProvider'
 import { ArrowUpRight, ChevronDown, Link2, Sparkles, UserRound } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 export default function ToriCreatorHub() {
   const { pubkey } = useNostr()
   const { push } = useSecondaryPage()
   const id = useId()
   const [expanded, setExpanded] = useState(false)
+  const [selectedPlatform, setSelectedPlatform] = useState<CreatorPlatform | null>(null)
+  const urlInput = useRef<HTMLInputElement>(null)
   const [sourceUrl, setSourceUrl] = useState('')
   const [caption, setCaption] = useState('')
   const [ownsContent, setOwnsContent] = useState(false)
   const [review, setReview] = useState(false)
   const [editorText, setEditorText] = useState<string | null>(null)
   const draft = normalizeCreatorDraft({ sourceUrl, caption })
-  const ready = !!draft && ownsContent
+  const platformMismatch = !!draft && !!selectedPlatform && draft.platform !== selectedPlatform
+  const ready = !!draft && ownsContent && !platformMismatch
+  const selectedName = CREATOR_PLATFORMS.find(({ id }) => id === selectedPlatform)?.name
+  const placeholders: Record<CreatorPlatform, string> = {
+    instagram: 'https://www.instagram.com/p/…',
+    facebook: 'https://www.facebook.com/naam/posts/…',
+    tiktok: 'https://www.tiktok.com/@naam/video/…',
+    snapchat: 'https://www.snapchat.com/spotlight/…'
+  }
+  const choosePlatform = (platform: CreatorPlatform) => {
+    setSelectedPlatform(platform)
+    setReview(false)
+    if (platform !== selectedPlatform) setOwnsContent(false)
+    urlInput.current?.focus({ preventScroll: true })
+    urlInput.current?.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+  }
   if (!pubkey) return null
 
   return (
@@ -60,7 +78,14 @@ export default function ToriCreatorHub() {
         <div id={`${id}-panel`} className="space-y-4 border-t px-4 py-4 sm:px-5">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {CREATOR_PLATFORMS.map((platform) => (
-              <div key={platform.id} className="tori-platform-card rounded-2xl border p-3">
+              <button
+                key={platform.id}
+                type="button"
+                aria-pressed={selectedPlatform === platform.id}
+                aria-label={`Deel via ${platform.name}`}
+                onClick={() => choosePlatform(platform.id)}
+                className="tori-platform-card flex min-h-24 flex-col items-start rounded-2xl border p-3 text-start focus-visible:outline-2 focus-visible:outline-[var(--tori-node)]"
+              >
                 <span
                   className="flex size-8 items-center justify-center rounded-xl text-sm font-bold text-white"
                   style={{
@@ -72,8 +97,10 @@ export default function ToriCreatorHub() {
                   {platform.initial}
                 </span>
                 <p className="mt-2 text-xs font-semibold">{platform.name}</p>
-                <p className="text-muted-foreground mt-1 text-[10px]">Handmatig delen</p>
-              </div>
+                <span className="text-muted-foreground mt-1 text-xs">
+                  {selectedPlatform === platform.id ? 'Geselecteerd' : 'Deel een link'}
+                </span>
+              </button>
             ))}
           </div>
           <p className="text-muted-foreground text-xs leading-relaxed">
@@ -100,16 +127,22 @@ export default function ToriCreatorHub() {
             }}
           >
             <label htmlFor={`${id}-url`} className="block text-sm font-semibold">
-              <Link2 className="me-1 inline size-4" aria-hidden="true" /> Link naar jouw openbare
-              bericht
+              <Link2 className="me-1 inline size-4" aria-hidden="true" />{' '}
+              {selectedName
+                ? `Link naar jouw openbare ${selectedName}-bericht`
+                : 'Link naar jouw openbare bericht'}
             </label>
             <Input
+              ref={urlInput}
               id={`${id}-url`}
               type="url"
-              placeholder="https://www.instagram.com/p/…"
+              placeholder={
+                selectedPlatform ? placeholders[selectedPlatform] : placeholders.instagram
+              }
               value={sourceUrl}
               onChange={(event) => {
                 setSourceUrl(event.target.value)
+                setOwnsContent(false)
                 setReview(false)
               }}
               maxLength={2048}
@@ -119,7 +152,11 @@ export default function ToriCreatorHub() {
             />
             <p id={`${id}-url-help`} className="text-muted-foreground text-xs">
               Gebruik de originele link (geen verkorte link).{' '}
-              {sourceUrl && !draft ? 'Controleer de link en het tekstlimiet.' : ''}
+              {platformMismatch
+                ? `Kies ${draft?.platform} of plak een ${selectedName}-link.`
+                : sourceUrl && !draft
+                  ? 'Controleer de link en het tekstlimiet.'
+                  : ''}
             </p>
             <label htmlFor={`${id}-caption`} className="block text-sm font-semibold">
               Jouw bijschrift <span className="text-muted-foreground font-normal">(optioneel)</span>
